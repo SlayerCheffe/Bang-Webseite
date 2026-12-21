@@ -47,7 +47,7 @@
     stop();
     const seats = [{ name: settings.name || 'Du', token: KEY, ai: false, char: settings.char || null }];
     for (let j = 0; j < settings.ais; j++) seats.push({ name: aiNames()[j], ai: true });
-    game = new Game({ seats, dodgeCity: settings.dodge, easy: settings.easy, confirmAI: settings.confirm });
+    game = new Game({ seats, dodgeCity: settings.dodge, easy: settings.easy, confirmAI: settings.confirm, notices: true });
     game.setSpeed(SPEED_F[settings.speed]);
     game.ackKeys = () => [KEY];
     me = game.players.find(p => p.token === KEY).i;

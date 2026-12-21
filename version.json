@@ -1,6 +1,22 @@
 {
- "version": "1.2",
+ "version": "1.3",
  "historie": [
+  {
+   "version": "1.3",
+   "datum": "21.12.2026",
+   "aenderungen": [
+    "Karten für alle (Gatling, Haubitze, Indianer!, Saloon, Schlägerei) wandern von Charakter zu Charakter und wackeln kurz, bevor die Wirkung folgt",
+    "Ausgespielte Karte bleibt nur noch halb so lang in der Tischmitte, Flüge etwas kürzer",
+    "Angriffe auf dich, gegen die du nichts tun kannst (BANG!, Gatling, Indianer!, Duell ohne BANG!-Karte), werden angezeigt und mit OK bestätigt, danach folgt der Lebenspunkt-Verlust",
+    "Handkarte antippen: Karte hebt sich und wird größer, alle anderen Handkarten bleiben sichtbar und wählbar; kleine Leiste mit Spielen, Abwerfen und Info",
+    "Karten ziehen wie im echten Kartenspiel: zur Tischmitte = ausspielen, auf einen Gegner = auf ihn spielen, auf den Ablagestapel = abwerfen",
+    "Auf einen Gegner oder Grabstein tippen: Charakter mit Fähigkeit, Rolle (Sheriff und Ausgeschiedene offen), sonst Rolle vermuten",
+    "Symbole (Hufeisen, Dynamit, Zelt) sitzen jetzt oben links auf der Karte, der Hinweis „ab nächster Runde“ oben rechts",
+    "Auswahl (z. B. General Store): unter jeder Karte ein Info-Symbol mit Kartentext",
+    "Große Kartenansicht: langer Text lässt sich scrollen und passt sich dem Querformat an, nichts wird mehr abgeschnitten",
+    "Jourdonnais zeigt sein eingebautes Fass am Charakter; ausliegende grüne Karten sind ab dem nächsten eigenen Zug einsetzbar (Hinweis in der Kartenansicht)"
+   ]
+  },
   {
    "version": "1.2",
    "datum": "21.12.2026",

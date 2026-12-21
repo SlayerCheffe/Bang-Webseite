@@ -103,6 +103,7 @@ class Game extends EventEmitter {
     this.ack = null; this.ackSeq = 0;
     this.ackKeys = () => [];               // vom Server gesetzt: wer bestätigen muss
     this.allChars = !!opts.allChars;
+    this.notices = !!opts.notices;         // Einzelspieler-Webseite: Mensch muss Angriffe ohne Abwehrmöglichkeit mit OK bestätigen
     this.deck = buildDeck(this.dodgeCity);
     this.discard = [];
     this.log = [];
@@ -307,6 +308,11 @@ class Game extends EventEmitter {
       if (cards.length) await this.waitAck({ cards, text: `${p.name} spielt ${cards.map(c => cname(c)).join(' und ')}.`, who: p.i });
     }
     return ans.pick;
+  }
+  // Hinweis an einen Menschen (nur wenn aktiviert): Angriff, bei dem er nichts tun kann, mit OK bestätigen
+  async notice(p, title) {
+    if (!this.notices || p.ai || !p.alive) return;
+    await this.ask(p, { type: 'choose', title, options: [], counts: [0], purpose: 'notice', none: 'OK' });
   }
   cardOpt(c, extra) { return Object.assign({ id: 'c' + c.id, label: cname(c), card: { id: c.id, t: c.t, s: c.s } }, extra || {}); }
 
@@ -781,9 +787,11 @@ class Game extends EventEmitter {
       const c = await this.extract(tgt, b);
       if (c.s === 'glueck') { need--; this.fx({ sound: 'missed', kind: 'missed', to: tgt.i, text: `Das Fass schützt ${tgt.name}!` }); }
     }
+    let forced = false;
     if (need > 0) {
       const opts = this.missedOptions(tgt);
       let pick = [];
+      if (opts.length < need) forced = true;
       if (opts.length >= need) {
         pick = await this.choose(tgt, need === 2 ? `${src ? src.name : 'Jemand'} schießt auf dich (Slab the Killer): 2 Fehlschuss-Karten nötig!` : `${src ? src.name : 'Jemand'} schießt auf dich! Fehlschuss spielen?`,
           opts, [0, need], { purpose: 'missed', none: 'Treffer hinnehmen' });
@@ -803,6 +811,7 @@ class Game extends EventEmitter {
         need = 0;
       }
     }
+    if (need > 0 && forced) await this.notice(tgt, `${src ? src.name : 'Jemand'} greift dich an (${card ? cname(card) : 'BANG!'}). Du kannst nichts dagegen tun und verlierst 1 Lebenspunkt.`);
     if (need > 0) await this.damage(tgt, 1, src);
   }
 
@@ -823,17 +832,24 @@ class Game extends EventEmitter {
       const c = this.takeFromHand(q, +pick[0].slice(1)); this.toDiscard(c);
       this.fx({ sound: 'card_goes_away', kind: 'card', card: c, from: q.i, text: `${q.name} legt ${cname(c)} ab.` });
       this.molly(q, 1);
-    } else await this.damage(q, 1, src);
+    } else {
+      if (!opts.length) await this.notice(q, `${src ? src.name : 'Jemand'} spielt Indianer! Du hast keine BANG!-Karte und verlierst 1 Lebenspunkt.`);
+      await this.damage(q, 1, src);
+    }
   }
 
   async duel(src, tgt, card) {
     if (this.immune(src, tgt, card)) { this.fx({ sound: 'fufu', text: `Das Duell hat keine Wirkung auf ${tgt.name} (Tipi).` }); return; }
-    let cur = tgt, other = src;
+    let cur = tgt, other = src, firstRound = true;
     for (;;) {
       const opts = this.bangOptions(cur);
       let pick = [];
       if (opts.length) pick = await this.choose(cur, `Duell gegen ${other.name}: BANG!-Karte ablegen?`, opts, [0, 1], { purpose: 'duel', none: 'Aufgeben (1 Lebenspunkt verlieren)' });
-      if (!pick.length) { await this.damage(cur, 1, other); return; }
+      if (!pick.length) {
+        if (!opts.length) await this.notice(cur, firstRound ? `${other.name} fordert dich zum Duell heraus! Du hast keine BANG!-Karte und verlierst 1 Lebenspunkt.` : `Duell gegen ${other.name}: Du hast keine BANG!-Karte mehr und verlierst 1 Lebenspunkt.`);
+        await this.damage(cur, 1, other); return;
+      }
+      firstRound = false;
       const c = this.takeFromHand(cur, +pick[0].slice(1)); this.toDiscard(c);
       this.fx({ sound: 'shot_colt45', kind: 'card', card: c, from: cur.i, text: `${cur.name} legt ${cname(c)} ab.` });
       this.molly(cur, 1);
