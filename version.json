@@ -1,6 +1,30 @@
 {
- "version": "1.3",
+ "version": "1.4",
  "historie": [
+  {
+   "version": "1.4",
+   "datum": "22.12.2026",
+   "aenderungen": [
+    "Karten selbst ziehen (Option): Ziehstapel antippen, dann werden die Karten gezogen; in den Optionen abschaltbar, überall (Webseite, PC, Fernseher/Handy/Tablet)",
+    "Beschreibung der angetippten Handkarte steht sofort bei der Karte; in den Optionen abschaltbar (dann wie bisher über „Info“)",
+    "Karte auf den Ablagestapel ziehen fragt „Karte wirklich abwerfen?“",
+    "Rollen schätzen: Sheriff steht nicht mehr zur Auswahl, weil er von Anfang an bekannt ist",
+    "Rolle „Outlaw“ heißt jetzt „Gesetzloser“ (Mehrzahl „Gesetzlose“), „Kopfgeldjäger“ bleibt",
+    "Töne und Musik auch in der Webseite (an/aus in den Optionen; Safari braucht dafür das erste Antippen)",
+    "Eigene ausgelegte Karten (z. B. Volcanic, Messer) liegen nebeneinander und sind nicht mehr von den Handkarten verdeckt; reicht der Platz nicht, werden sie kleiner",
+    "Markierung „erst ab nächster Runde“ wählbar: Stern mit Hinweis am Rand (Standard), anderer Rahmen mit Farbe oder Karte mit Abstand",
+    "Blaue und grüne Karten lassen sich auf den eigenen Platz ziehen (nicht nur auf den Ablagestapel); Waffe ersetzen fragt vorher nach",
+    "Das Spiel beginnt erst nach dem Antippen von „Los geht’s“ (kein Angriff mehr beim Drehen des Geräts)",
+    "Schwer-Modus als Option: alle Computer spielen klüger, auch gegeneinander und wenn mehrere Computer in einem Team sind (rechnen mit Wahrscheinlichkeiten der noch unbekannten Karten)",
+    "Fernseher-Startseite: QR-Code zum Beitreten und die Adresse in großer Schrift; der Name wird am Handy eingetippt",
+    "Nach Spielende „Neue Partie“ führt zur Seite mit den Optionen (Spielerzahl, Charakter …) ohne neue Anmeldung am Handy oder Tablet",
+    "Neustart im Menü: gleiche Spieler und Charaktere, neue Rollen (auch in der Webseite)",
+    "Autosave ohne Datenbank: Webseite speichert im Browser, Fernseher/PC in der Datei spielerdaten/autosave.json (zu Beginn jedes eigenen Zugs); „Spiel fortsetzen“ auf der Startseite",
+    "Übungsspiele: je Rolle (Sheriff, Hilfssheriff, Gesetzloser, Kopfgeldjäger) ein geführtes Spiel mit Hilfetext, das du Schritt für Schritt gewinnst (Webseite)",
+    "Handkarten sortiert: Angriff, Abwehr, Heilung, Karten ziehen, Eingriff in andere, blaue, grüne Karten; gleiche Karten nebeneinander",
+    "Startseite im Hochformat: Titel „BANG!“ rutscht unter die Statusleiste, Seiten lassen sich überall scrollen"
+   ]
+  },
   {
    "version": "1.3",
    "datum": "21.12.2026",

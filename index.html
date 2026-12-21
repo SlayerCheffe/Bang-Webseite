@@ -24,10 +24,11 @@
   #start .stepper button { width: 44px; height: 44px; font-size: 24px; padding: 0; }
   #start .stepper b { min-width: 24px; text-align: center; font-size: 22px; }
   #start label.check { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-size: 18px; }
-  #start input[type=checkbox] { width: 24px; height: 24px; }
+  #start input[type=checkbox], #start input[type=radio] { width: 24px; height: 24px; flex: none; }
   #start input[type=range] { width: 100%; }
   #start .links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 12px; }
   #start .links a { color: #ffe17a; font-size: 17px; }
+  #start { padding-top: calc(env(safe-area-inset-top) + 34px); padding-bottom: calc(env(safe-area-inset-bottom) + 40px); }
   #start .a2hs { background: #ffe9b022; border: 1px solid #ffd34d88; border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; font-size: 15px; line-height: 1.35; }
   #start .a2hs b { color: #ffe9b0; }
   .bigbtn { width: 100%; font-size: 22px; padding: 14px; margin-top: 8px; }
@@ -40,6 +41,7 @@
 <script src="common.js"></script>
 <script src="ui.js"></script>
 <script src="spiel.js"></script>
+<script src="uebung.js"></script>
 <script src="webshim.js"></script>
 <script src="tisch.js"></script>
 <script>
@@ -63,23 +65,73 @@
     if (ios) return `<div class="a2hs"><b>Vollbild ohne Safari-Leisten:</b> In Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil), dann <b>„Zum Home-Bildschirm“</b>. BANG! danach über das neue Symbol auf dem Home-Bildschirm starten.<br>Im Querformat siehst du den Tisch, im Hochformat die Textversion.</div>`;
     return '<div class="a2hs">Tipp: Im Querformat siehst du den Tisch, im Hochformat die Textversion. Über das Browser-Menü „Zum Startbildschirm hinzufügen“ läuft BANG! ohne Browser-Leisten.</div>';
   }
+  const MARKERS = ['Stern auf der Karte (Standard)', 'Anderer Rahmen und Farbe', 'Karte mit Abstand'];
+  // Einstellungen als Kästchen (Startseite und Menü im Spiel)
+  function optHtml(s, pre, inGame) {
+    return `<label class="check"><input type="checkbox" id="${pre}Hard" ${s.hard ? 'checked' : ''}> Schwer-Modus (alle Computer spielen klüger)</label>
+      <label class="check"><input type="checkbox" id="${pre}Man" ${s.manualDraw ? 'checked' : ''}> Karten selbst ziehen (Ziehstapel antippen)</label>
+      <label class="check"><input type="checkbox" id="${pre}Info" ${s.info !== false ? 'checked' : ''}> Kartentext sofort anzeigen</label>
+      <label class="check"><input type="checkbox" id="${pre}Snd" ${s.sound ? 'checked' : ''}> Töne</label>
+      <label class="check"><input type="checkbox" id="${pre}Mus" ${s.music ? 'checked' : ''}> Musik</label>
+      <div class="row" style="display:block"><div>Markierung „erst ab nächster Runde“:</div>
+      ${MARKERS.map((t, k) => `<label class="check" style="margin:4px 0"><input type="radio" name="${pre}Mk" value="${k + 1}" ${s.marker === k + 1 ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
+  }
+  function bindOpt(rootEl, pre, inGame) {
+    const s = W.settings, q = id => rootEl.querySelector('#' + pre + id);
+    const post = (o) => { if (inGame) B.post('/api/setup', o).catch(() => {}); };
+    q('Hard').onchange = e => { s.hard = e.target.checked; W.save(); post({ hard: s.hard }); };
+    q('Man').onchange = e => { s.manualDraw = e.target.checked; W.save(); post({ manualDraw: s.manualDraw }); };
+    q('Info').onchange = e => { s.info = e.target.checked; W.save(); if (inGame) BangBoard.render(); };
+    q('Snd').onchange = e => { s.sound = e.target.checked; W.save(); BangBoard.audio.sync(); };
+    q('Mus').onchange = e => { s.music = e.target.checked; W.save(); BangBoard.audio.sync(); };
+    rootEl.querySelectorAll(`input[name="${pre}Mk"]`).forEach(r => r.onchange = () => { s.marker = +r.value; W.save(); if (inGame) BangBoard.render(); });
+  }
+  const PRACTICE = ['sheriff', 'deputy', 'outlaw', 'renegade'];
+
+  function enterBoard() {
+    startEl.style.display = 'none'; appEl.style.display = ''; menuBtn.style.display = ''; document.body.classList.add('playing'); overShown = false;
+    BangBoard.reset(); BangBoard.render();
+  }
+  // Das Spiel beginnt erst, wenn „Los geht’s“ angetippt wird (z. B. nach dem Drehen des Geräts)
+  function goOverlay(title, lines, btn) {
+    const o = document.createElement('div'); o.id = 'goov';
+    o.innerHTML = `<div class="gobox"><h2>${esc(title)}</h2>${lines.map(l => `<p>${l}</p>`).join('')}<button class="green" id="goBtn">${esc(btn)}</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector('#goBtn').onclick = () => { o.remove(); BangBoard.audio.on(true); W.begin(); };
+  }
+  function startNormal() {
+    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; W.save(); W.clearSave();
+    W.start(); enterBoard();
+    goOverlay('Los geht’s!', ['Das Spiel beginnt, sobald du antippst.', 'Tipp: Halte das Gerät quer, dann siehst du den Tisch.'], 'Los geht’s');
+  }
+  function startPractice(role) {
+    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; W.save();
+    W.practice(role); enterBoard();
+    const sc = window.BangUebung.SCENARIOS[role];
+    goOverlay(sc.title, [esc(sc.intro), esc(sc.goal), 'Unten im Spiel steht immer, was du als Nächstes tun sollst.'], 'Übung starten');
+  }
   function showStart() {
-    W.stop(); overShown = false;
+    W.stop(); overShown = false; BangBoard.audio.on(false);
     appEl.style.display = 'none'; menuBtn.style.display = 'none'; startEl.style.display = '';
     document.body.classList.remove('playing'); if (window.BangBoard) BangBoard.reset();
+    const old = document.getElementById('goov'); if (old) old.remove();
     const s = W.settings;
     const chName = () => (s.char && B.chars[s.char]) ? B.chars[s.char].name_de : 'Zufall';
     startEl.innerHTML = `<div class="box"><h1 class="bang" style="font-size:56px;text-align:center">BANG!</h1>
       <div style="text-align:center;color:#f3dca0;margin-bottom:10px">Das Kartenspiel – Einzelspieler gegen den Computer</div>
+      ${W.hasSave() ? '<button class="green bigbtn" id="bResume">Spiel fortsetzen</button><div class="small" style="text-align:center;margin:2px 0 10px">Dein letztes Spiel wurde automatisch gespeichert (nur in diesem Browser).</div>' : ''}
       <div class="row"><input type="text" id="sName" maxlength="16" placeholder="Dein Name" value="${esc(s.name)}"></div>
       <div class="row"><span>Computergegner</span><span class="stepper"><button class="grey" id="aMinus">−</button><b id="aVal">${s.ais}</b><button class="grey" id="aPlus">+</button></span></div>
       <div class="small" style="margin:-4px 0 6px">Mit dir spielen 3 bis 8 Personen (2 bis 7 Computergegner).</div>
       <label class="check"><input type="checkbox" id="cDodge" ${s.dodge ? 'checked' : ''}> Erweiterung „Dodge City“</label>
       <label class="check"><input type="checkbox" id="cEasy" ${s.easy ? 'checked' : ''}> Einfacher Modus (ohne Charakterfähigkeiten)</label>
       <label class="check"><input type="checkbox" id="cConf" ${s.confirm ? 'checked' : ''}> Nach jeder Computer-Karte bestätigen</label>
+      ${optHtml(s, 'o', false)}
       <div class="row" style="display:block"><div>Geschwindigkeit: <b id="spTxt">${SPEED_NAMES[s.speed]}</b></div><input type="range" id="sSpeed" min="0" max="4" step="1" value="${s.speed}"></div>
       <button class="grey bigbtn" id="bChar" style="font-size:18px">Charakter: ${esc(chName())}</button>
       <button class="green bigbtn" id="bStart">Spiel starten</button>
+      <div style="margin-top:16px;border-top:1px solid #ffffff33;padding-top:10px"><b>Übungsspiele</b> – ein geführtes Spiel pro Rolle, das du Schritt für Schritt gewinnst:
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${PRACTICE.map(r => `<button class="grey" data-pr="${r}" style="font-size:17px;padding:10px">${esc(B.ROLE[r])}</button>`).join('')}</div></div>
       ${fullHint()}
       <div class="links"><a href="anleitung.html">Anleitung für Neulinge</a><a href="charaktere.html">Charaktere ansehen</a><a href="#" id="lHist">Version <span id="verno">${ver ? esc(ver.version) : ''}</span> – Historie</a></div></div>`;
     const $ = id => document.getElementById(id);
@@ -90,28 +142,52 @@
     $('cConf').onchange = e => { s.confirm = e.target.checked; W.save(); };
     $('sSpeed').oninput = e => { s.speed = +e.target.value; $('spTxt').textContent = SPEED_NAMES[s.speed]; W.save(); };
     $('sName').oninput = e => { s.name = e.target.value; W.save(); };
+    bindOpt(startEl, 'o', false);
     $('bChar').onclick = () => B.pickChar({ allowed: W.allowed(), taken: [], current: s.char, onPick: (k) => { s.char = k; W.save(); $('bChar').textContent = 'Charakter: ' + chName(); } });
     $('lHist').onclick = (e) => { e.preventDefault(); showHistory(); };
-    $('bStart').onclick = () => { s.name = ($('sName').value || '').trim() || 'Du'; W.save(); startEl.style.display = 'none'; appEl.style.display = ''; menuBtn.style.display = ''; document.body.classList.add('playing'); W.start(); BangBoard.render(); };
+    $('bStart').onclick = startNormal;
+    if ($('bResume')) $('bResume').onclick = () => {
+      if (!W.resume()) { B.confirmBox('Fortsetzen nicht möglich', ['Der gespeicherte Stand konnte nicht geladen werden.'], 'OK', null); return; }
+      enterBoard(); goOverlay('Weiter geht’s', ['Dein gespeichertes Spiel wird dort fortgesetzt, wo dein letzter Zug begann.'], 'Weiter');
+    };
+    startEl.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => startPractice(b.dataset.pr));
+    startEl.scrollTop = 0; window.scrollTo(0, 0);
   }
   menuBtn.onclick = () => {
+    const pr = W.mode().kind === 'practice';
     const m = B.modal(`<h2>Menü</h2><div class="mbtns" style="flex-direction:column;align-items:stretch">
+      <button class="grey" id="mOpt">Optionen</button>
       <button class="grey" id="mAnl">Anleitung für Neulinge</button><button class="grey" id="mHist">Versionshistorie</button>
       <button class="grey" id="mLang">Karten: ${B.lang === 'de' ? 'Deutsch' : 'English'}</button>
-      <button class="red" id="mNew">Neues Spiel (aktuelles abbrechen)</button><button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
+      <button class="grey" id="mRst">${pr ? 'Übung noch einmal von vorn' : 'Neustart (gleiche Charaktere, neue Rollen)'}</button>
+      <button class="red" id="mNew">${pr ? 'Übung beenden' : 'Neue Partie (Optionen ändern)'}</button><button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
     const q = id => m.box.querySelector('#' + id);
+    q('mOpt').onclick = () => {
+      m.close();
+      const o = B.modal(`<h2>Optionen</h2>${optHtml(W.settings, 'g', true)}<div class="mbtns"><button class="green" id="gOk">Fertig</button></div>`, { cls: 'confirm' });
+      o.box.classList.add('optbox'); o.box.style.textAlign = 'left';
+      bindOpt(o.box, 'g', true);
+      o.box.querySelector('#gOk').onclick = () => o.close();
+    };
     q('mAnl').onclick = () => window.open('anleitung.html', '_blank');
     q('mHist').onclick = () => { m.close(); showHistory(); };
     q('mLang').onclick = () => { B.setLang(B.lang === 'de' ? 'en' : 'de'); m.close(); };
-    q('mNew').onclick = async () => { m.close(); if (await B.confirmBox('Neues Spiel?', ['Das laufende Spiel geht verloren.'], 'Ja, neues Spiel', 'Abbrechen')) showStart(); };
+    q('mRst').onclick = async () => {
+      m.close();
+      if (!await B.confirmBox(pr ? 'Übung neu starten?' : 'Neustart?', [pr ? 'Die Übung beginnt von vorn.' : 'Das Spiel beginnt neu: gleiche Spieler und Charaktere, die Rollen werden neu verteilt.'], 'Ja, neu starten', 'Abbrechen')) return;
+      overShown = false; BangBoard.reset();
+      if (pr) { const r = W.mode().role; W.practice(r); BangBoard.render(); const sc = window.BangUebung.SCENARIOS[r]; goOverlay(sc.title, [esc(sc.intro), esc(sc.goal)], 'Übung starten'); }
+      else { W.restart(); BangBoard.render(); BangBoard.audio.on(true); W.begin(); }
+    };
+    q('mNew').onclick = async () => { m.close(); if (await B.confirmBox(pr ? 'Übung beenden?' : 'Neue Partie?', [pr ? 'Zurück zur Startseite.' : 'Das laufende Spiel wird beendet. Du kommst zur Seite mit den Optionen. (Der Spielstand bleibt zum Fortsetzen gespeichert.)'], pr ? 'Ja, beenden' : 'Ja, neue Partie', 'Abbrechen')) showStart(); };
     q('mBack').onclick = () => m.close();
   };
-  // Spielende: Hinweis mit Knopf für ein neues Spiel
+  // Spielende: Hinweis mit Knopf für eine neue Partie (zur Optionsseite)
   B.listen('', (v) => {
     if (v.over && !overShown) {
       overShown = true;
       const won = v.over.winners.includes(v.me);
-      setTimeout(() => { B.confirmBox(won ? '🏆 Du hast gewonnen!' : 'Spiel zu Ende', [esc(v.over.text)], 'Neues Spiel', 'Ansehen').then(ok => { if (ok) showStart(); }); }, 900);
+      setTimeout(() => { B.confirmBox(won ? '🏆 Du hast gewonnen!' : 'Spiel zu Ende', [esc(v.over.text)], 'Neue Partie', 'Ansehen').then(ok => { if (ok) showStart(); }); }, 900);
     }
   });
   B.ready.then(showStart);

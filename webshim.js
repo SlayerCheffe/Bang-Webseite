@@ -9,14 +9,23 @@
   const SPEED_F = [3, 2, 1, 0.5, 0.27];
   const SETTINGS_KEY = 'bangWebSettings';
   let game = null, me = -1, listeners = [], timer = null;
-  const settings = Object.assign({ name: '', ais: 3, dodge: false, easy: false, confirm: false, speed: 2, char: null }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
+  const SAVE_KEY = 'bangWebSave';
+  const settings = Object.assign({ name: '', ais: 3, dodge: false, easy: false, confirm: false, speed: 2, char: null,
+    hard: false, manualDraw: false, info: true, marker: 1, sound: true, music: true }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
   function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* */ } }
+
+  // ---- Autosave im Browser (localStorage); ein Spiel ohne Speicher läuft einfach weiter ----
+  function readSave() { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return j && j.snap ? j : null; } catch (e) { return null; } }
+  function writeSave(snap, extra) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({ snap, t: Date.now() }, extra))); } catch (e) { /* Speicher voll oder gesperrt */ } }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ } }
+  let mode = { kind: 'normal' };   // normal | practice (role)
 
   function view() {
     if (!game || me < 0) return null;
     const v = game.playerView(me);
     v.speed = settings.speed; v.confirmAI = game.confirmAI; v.mode = 'handy';
     v.ackMe = !!(game.ack && game.ack.need.has(KEY));
+    v.mode2 = mode.kind; v.practiceRole = mode.role || null; v.started = started;
     return v;
   }
   function push() { timer = null; const v = view(); if (v) for (const f of listeners.slice()) { try { f(v); } catch (e) { console.error(e); } } }
@@ -35,6 +44,8 @@
       case '/api/ack': game.ackFrom(KEY, body.id); return ok();
       case '/api/setup':
         if (body.speed != null) { settings.speed = Math.max(0, Math.min(4, body.speed | 0)); game.setSpeed(SPEED_F[settings.speed]); save(); }
+        if (body.hard != null) { settings.hard = !!body.hard; game.hard = settings.hard; save(); }
+        if (body.manualDraw != null) { settings.manualDraw = !!body.manualDraw; game.manualDraw = settings.manualDraw; save(); }
         if (body.confirmAI != null) { settings.confirm = !!body.confirmAI; game.confirmAI = settings.confirm; if (!game.confirmAI) game.ackAll(); save(); }
         schedule(); return ok();
     }
@@ -43,18 +54,50 @@
 
   function aiNames() { return ['Django', 'Ringo', 'Sartana', 'Trinity', 'Sabata', 'Tuco', 'Cheyenne']; }
   function stop() { if (game) { game.removeAllListeners(); game = null; me = -1; } }
-  function start() {
-    stop();
-    const seats = [{ name: settings.name || 'Du', token: KEY, ai: false, char: settings.char || null }];
-    for (let j = 0; j < settings.ais; j++) seats.push({ name: aiNames()[j], ai: true });
-    game = new Game({ seats, dodgeCity: settings.dodge, easy: settings.easy, confirmAI: settings.confirm, notices: true });
+  let started = false, resumeFlag = false;
+  function attach(opts, m) {
+    stop(); mode = m || { kind: 'normal' };
+    game = new Game(opts);
     game.setSpeed(SPEED_F[settings.speed]);
     game.ackKeys = () => [KEY];
     me = game.players.find(p => p.token === KEY).i;
     game.on('change', schedule);
-    game.run().catch(e => { console.error(e); });
+    game.on('over', () => clearSave());
+    if (mode.kind === 'normal') game.onSave = (snap) => writeSave(snap, { opts: { confirmAI: game.confirmAI, hard: game.hard, manualDraw: game.manualDraw, notices: true }, name: settings.name });
+    started = false;
     push();
   }
+  function gameOptsFromSettings() {
+    const seats = [{ name: settings.name || 'Du', token: KEY, ai: false, char: settings.char || null }];
+    for (let j = 0; j < settings.ais; j++) seats.push({ name: aiNames()[j], ai: true });
+    return { seats, dodgeCity: settings.dodge, easy: settings.easy, confirmAI: settings.confirm, notices: true, hard: settings.hard, manualDraw: settings.manualDraw };
+  }
+  // Das Spiel wird nur vorbereitet; erst begin() (Knopf „Los geht’s“) lässt es laufen
+  function start() { attach(gameOptsFromSettings(), { kind: 'normal' }); }
+  function begin() {
+    if (!game || started) return; started = true;
+    game.run(resumeFlag).catch(e => { console.error(e); });
+    resumeFlag = false; push();
+  }
+  function hasSave() { return !!readSave(); }
+  function resume() {
+    const sv = readSave(); if (!sv) return false;
+    try {
+      attach(Object.assign({ restore: sv.snap, seats: [], aiDelay: 700 }, sv.opts || {}, { dodgeCity: sv.snap.dodgeCity, easy: sv.snap.easy }), { kind: 'normal' });
+      resumeFlag = true; return true;
+    } catch (e) { console.error(e); clearSave(); stop(); return false; }
+  }
+  function practice(role) {
+    const U = window.BangUebung;
+    attach(U.gameOpts(role, settings.name || 'Du', KEY), { kind: 'practice', role });
+  }
+  // Neustart: gleiche Spieler und Charaktere, neue Rollen
+  function restart() {
+    if (!game || mode.kind !== 'normal') return false;
+    const o = game.restartOpts(); o.hard = settings.hard; o.manualDraw = settings.manualDraw;
+    clearSave(); attach(o, { kind: 'normal' }); return true;
+  }
+  function guide(v) { return mode.kind === 'practice' && window.BangUebung ? window.BangUebung.guideText(mode.role, v, (t) => B.types[t] && B.types[t].schluessel) : ''; }
   function allowed() { return settings.dodge ? Object.keys(CHARS) : BASE_CHARS.slice(); }
-  window.BangWeb = { settings, save, start, stop, allowed, isRunning: () => !!game, view, _test: { game: () => game, push } };
+  window.BangWeb = { settings, save, start, begin, stop, resume, hasSave, clearSave, practice, restart, guide, mode: () => mode, allowed, isRunning: () => !!game, view, _test: { game: () => game, push } };
 })();

@@ -74,8 +74,8 @@
 
   <h2>7. Tipps für den Anfang</h2>
   <ul>
-    <li>Als <b>Sheriff</b> bist du Ziel aller Outlaws. Nutze Karten, die dich schützen.</li>
-    <li>Als <b>Outlaw</b> musst du den Sheriff ausschalten, aber schieße nicht auf andere Outlaws, wenn du sie erkennst.</li>
+    <li>Als <b>Sheriff</b> bist du Ziel aller Gesetzlosen. Nutze Karten, die dich schützen.</li>
+    <li>Als <b>Gesetzloser</b> musst du den Sheriff ausschalten, aber schieße nicht auf andere Gesetzlose, wenn du sie erkennst.</li>
     <li>Wer den Sheriff beschützt und wer ihn jagt, erkennst du an dem, was die anderen tun. Beobachte den Verlauf.</li>
     <li>Behalte einen FEHLSCHUSS! oder ein BIER für schlechte Momente.</li>
     <li>Die Großansicht einer Karte öffnest du, indem du sie antippst (am Handy) oder mit der Maus darüber fährst.</li>
@@ -114,12 +114,12 @@ B.ready.then(() => {
     row.appendChild(txt);
     wrap.appendChild(row);
   }
-  const roles = [['sheriff', 'sceriffo', 'Sheriff'], ['deputy', 'vice', 'Hilfssheriff'], ['outlaw', 'fuorilegge', 'Outlaw'], ['renegade', 'rinnegato', 'Kopfgeldjäger']];
+  const roles = [['sheriff', 'sceriffo', 'Sheriff'], ['deputy', 'vice', 'Hilfssheriff'], ['outlaw', 'fuorilegge', 'Gesetzloser'], ['renegade', 'rinnegato', 'Kopfgeldjäger']];
   const rw = document.getElementById('roles');
   for (const [k, img, nm] of roles) rw.appendChild(el('div', 'rolebox', `<img src="assets/grafik/_encyclopedia_neutro_${img}.png" alt=""><div><b style="font-size:20px">${nm}</b><br>${esc(B.GOAL[k])}</div>`));
   // Rollenverteilung (wie im Spiel: engine.js rolesFor)
-  const rows = [[3, '1 Hilfssheriff, 1 Kopfgeldjäger, 1 Outlaw (ohne Sheriff)'], [4, 'Sheriff, Kopfgeldjäger, 2 Outlaws'], [5, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 2 Outlaws'], [6, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 3 Outlaws'],
-    [7, 'Sheriff, 2 Hilfssheriffs, Kopfgeldjäger, 3 Outlaws'], [8, 'Sheriff, 2 Hilfssheriffs, 2 Kopfgeldjäger, 3 Outlaws']];
+  const rows = [[3, '1 Hilfssheriff, 1 Kopfgeldjäger, 1 Gesetzloser (ohne Sheriff)'], [4, 'Sheriff, Kopfgeldjäger, 2 Gesetzlose'], [5, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 2 Gesetzlose'], [6, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 3 Gesetzlose'],
+    [7, 'Sheriff, 2 Hilfssheriffs, Kopfgeldjäger, 3 Gesetzlose'], [8, 'Sheriff, 2 Hilfssheriffs, 2 Kopfgeldjäger, 3 Gesetzlose']];
   document.getElementById('roletable').innerHTML = '<tr><th>Spieler</th><th>Rollen</th></tr>' + rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td></tr>`).join('');
 });
 </script>

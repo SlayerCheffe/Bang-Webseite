@@ -17,6 +17,46 @@
   const freshUi = () => ({ guess: {}, guessFor: null, sel: null, reqId: null, picks: [], hint: null, msg: '', abOpen: false, handScroll: 0,
     fxSeq: -1, act: null, actTimer: 0, hidden: new Set(), discUnder: null, textScroll: 0, text: false });
   let ui = freshUi();
+  const WS = () => (window.BangWeb && BangWeb.settings) || {};
+  // ---------- Töne und Musik (Web Audio: nach dem ersten Antippen erlaubt auch Safari das Abspielen) ----------
+  let actx = null, gainMain = null, musicSrc = null, boardOn = false;
+  const bufs = {};
+  function audioUnlock() {
+    if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+    try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); gainMain = actx.createGain(); gainMain.connect(actx.destination); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; return; }
+    audioSync();
+  }
+  function loadBuf(n) {
+    if (!bufs[n]) bufs[n] = fetch('assets/toene/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => actx.decodeAudioData(b, res, rej))).catch(() => null);
+    return bufs[n];
+  }
+  function playSound(n, vol) {
+    if (!actx || !n || !WS().sound || !boardOn) return;
+    loadBuf(n).then(buf => { if (!buf) return; const src = actx.createBufferSource(), g = actx.createGain(); g.gain.value = vol || 0.8; src.buffer = buf; src.connect(g); g.connect(gainMain); src.start(0); });
+  }
+  function audioSync() {
+    if (!actx) return;
+    const want = boardOn && WS().sound && WS().music;
+    if (want && !musicSrc) {
+      loadBuf('gameplay_loop').then(buf => { if (!buf || musicSrc || !(boardOn && WS().sound && WS().music)) return; const src = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 0.25; src.buffer = buf; src.loop = true; src.connect(g); g.connect(gainMain); src.start(0); musicSrc = { src, g }; });
+    } else if (!want && musicSrc) { try { musicSrc.src.stop(); } catch (e) { /* */ } musicSrc = null; }
+  }
+  document.addEventListener('pointerdown', audioUnlock, true);
+  document.addEventListener('touchend', audioUnlock, true);
+  document.addEventListener('click', audioUnlock, true);
+
+  // Handkarten sortieren: Angriff, Abwehr, Heilung, Karten ziehen, Eingriff in andere, blaue, grüne Karten; gleiche Karten zusammen
+  const SORT_GROUPS = [['BANG', 'PUNCH', 'SPRINGFIELD'], ['MISSED', 'DODGE'], ['BEER', 'SALOON', 'WHISKY', 'TEQUILA'], ['STAGECOACH', 'WELLS_FARGO', 'GENERAL_STORE'],
+    ['PANIC', 'CAT_BALOU', 'DUEL', 'INDIANS', 'GATLING', 'BRAWL', 'RAG_TIME']];
+  function sortKey(c) {
+    const t = B.types[c.t]; if (!t) return 999;
+    for (let g = 0; g < SORT_GROUPS.length; g++) { const k = SORT_GROUPS[g].indexOf(t.schluessel); if (k >= 0) return g * 100 + k; }
+    return (t.farbe === 'blau' ? 5 : t.farbe === 'gruen' ? 6 : 4) * 100 + t.id;
+  }
+  function sortHand(h) { return (h || []).slice().sort((a, b) => sortKey(a) - sortKey(b) || a.id - b.id); }
+  function descHtml(c) { const t = B.types[c.t]; return t ? B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n')) : ''; }
+  function drawReq() { return !!(S && S.request && S.request.type === 'choose' && S.request.purpose === 'drawpile' && !S.over); }
+  function guideHtml() { const g = window.BangWeb ? BangWeb.guide(S) : ''; return g ? `<div class="guide"><b>Übung:</b> ${esc(g)}</div>` : ''; }
 
   function answer(ans) {
     ui.abOpen = false;
@@ -52,6 +92,7 @@
     const req = S.request, turnP = S.players[S.turn];
     if (S.over) return esc(S.over.text) + (S.over.winners.includes(S.me) ? ' 🏆' : '');
     if (req && req.type === 'turn') return 'Du bist dran!';
+    if (drawReq()) return 'Ziehe deine Karten';
     if (req && req.type === 'choose') return 'Du musst reagieren';
     return turnP ? esc(turnP.name) + ' ist am Zug' : '';
   }
@@ -184,7 +225,7 @@
     });
     // Tischmitte: Ziehstapel und Ablage
     const disc = S.discard && ui.hidden.has(S.discard.id) ? ui.discUnder : S.discard;
-    h += `<div class="center" style="left:${rc.x.toFixed(1)}px;top:${rc.y.toFixed(1)}px;--pcw:${(L.pile * u).toFixed(1)}px"><div class="pile"><div id="pDeck"></div><span class="cnt" title="Karten im Ziehstapel">${S.deck}</span></div><div class="pile"><div id="pDisc">${disc ? '' : '<div class="card empty"></div>'}</div></div></div>`;
+    h += `<div class="center" style="left:${rc.x.toFixed(1)}px;top:${rc.y.toFixed(1)}px;--pcw:${(L.pile * u).toFixed(1)}px"><div class="pile"><div id="pDeck" class="${drawReq() ? 'drawme' : ''}"></div><span class="cnt" title="Karten im Ziehstapel">${S.deck}</span></div><div class="pile"><div id="pDisc">${disc ? '' : '<div class="card empty"></div>'}</div></div></div>`;
     // Meldung oben (wie der Reiter im Original), antippen = Verlauf
     const last = S.log.length ? S.log[S.log.length - 1] : '';
     h += `<div class="banner ${req && !S.over ? 'mine' : ''}" id="banner" style="left:${X(L.ban).toFixed(1)}px;top:${F.t.toFixed(1)}px"><b>${statusText()}</b><span>${esc(last)}</span></div>`;
@@ -196,19 +237,22 @@
       <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
       ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
     const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
-    const mth = L.mt * u, mtBottom = hBottom - hh + hh * 0.2;
+    const mth = L.mt * u, mtBottom = hBottom - hh - u * 0.8;
     const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2, pilesLeft = rc.x - L.pile * u - u * 1.5;
     const mtRight = (mtBottom - mth < pilesBottom) ? Math.min(mx - Pm * 0.3, pilesLeft - u) : mx - Pm * 0.3;
+    h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
     h += `<div class="mytable" id="mytable" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
     h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh * 1.45 - u * 2).toFixed(1)}px;height:${(hh * 1.45 + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
     // Knöpfe unten rechts
     const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
     h += `<div class="ctl" style="right:${(F.r + u * 1.2).toFixed(1)}px;bottom:${(F.b + u * 1.2).toFixed(1)}px">`;
-    if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
+    if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice' && req.purpose !== 'drawpile')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
     if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
     h += selBar(hBottom - hh * 1.45 - u * 2, hLeft, u);
+    if (WS().marker !== 2 && WS().marker !== 3 && (me.table.some(c => c.fresh))) h += `<div class="legend" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth - u * 4).toFixed(1)}px">★ = erst ab deiner nächsten Runde einsetzbar</div>`;
+    h += guideHtml();
     if (ui.abOpen && abs.length) h += `<div class="abpanel">${abs.map(m => abilityHtml(m)).join('')}</div>`;
     h += overlays();
     tbl().innerHTML = h;
@@ -221,16 +265,24 @@
       for (const c of q.table) { const e = B.card(c); hideIf(e, c.id); B.attachBig(e, () => c, () => `Liegt vor ${q.name}` + (c.fresh ? ' – grüne Karte: erst ab seinem nächsten Zug einsetzbar' : '')); box.appendChild(e); }
     });
     const mt = document.getElementById('mytable');
-    for (const c of me.table) {
+    const mk3 = WS().marker === 3;
+    const tableCards = mk3 ? me.table.filter(c => !c.fresh).concat(me.table.filter(c => c.fresh)) : me.table;
+    let prevFresh = false;
+    for (const c of tableCards) {
       const e = B.card(c); hideIf(e, c.id);
+      if (mk3 && c.fresh && !prevFresh && mt.children.length) e.classList.add('gapl');
+      prevFresh = !!c.fresh;
       if (moveFor(c.id)) e.classList.add('playable');
       if (hintCard(c.id)) e.classList.add('hint');
       if (ui.sel === c.id) e.classList.add('sel');
       e.tabIndex = 0; e.onclick = () => selectCard(c.id);
       mt.appendChild(e);
     }
-    const mcw = mth * 0.753, avm = mtRight - hLeft, km = me.table.length;
-    mt.style.setProperty('--mov', (km > 1 ? Math.max(mcw * 0.18, Math.min(mcw * 0.62, (avm - mcw) / (km - 1))) - mcw : 0).toFixed(1) + 'px');
+    // alle eigenen ausgelegten Karten nebeneinander, nichts verdeckt: reicht der Platz nicht, werden sie kleiner
+    const gap = u * 0.8, km = me.table.length, extra = mk3 && mt.querySelector('.gapl') ? u * 2.5 : 0;
+    let mcw = mth * 0.753;
+    if (km) mcw = Math.max(u * 6, Math.min(mcw, (mtRight - hLeft - 4 - (km - 1) * gap - extra) / km));
+    mt.style.setProperty('--mcw', mcw.toFixed(1) + 'px'); mt.style.setProperty('--mov', gap.toFixed(1) + 'px'); mt.style.setProperty('--gapx', extra.toFixed(1) + 'px');
     const hand = document.getElementById('handin'), hr = document.getElementById('handrow');
     const k = S.hand.length, cw = hh * 0.753, avail = hRight - hLeft - 8;
     const step = k > 1 ? Math.max(cw * 0.3, Math.min(cw * 1.04, (avail - cw) / (k - 1))) : cw;
@@ -274,7 +326,7 @@
         <div class="tvrow">${q.alive ? `${lifeTxt(q)} <span>✋ ${q.hand}</span>${d ? ` <span class="${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>` : ''}` : '<span>ausgeschieden</span>'}</div>
         <div class="tvchips">${q.table.map(c => `<span class="chip" data-big="${c.id}" data-own="${q.i}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts ausgelegt</span>'}</div></div></div>`;
     }
-    h += `<div class="tvmid">Ziehstapel: <b>${S.deck}</b> · Ablage: ${S.discard ? `<span class="chip" data-big="disc">${esc(B.cname(S.discard))}</span>` : '–'}</div>`;
+    h += `${guideHtml()}<div class="tvmid">${drawReq() ? '<button class="green" id="drawBtn">Karten ziehen</button> ' : ''}Ziehstapel: <b>${S.deck}</b> · Ablage: ${S.discard ? `<span class="chip" data-big="disc">${esc(B.cname(S.discard))}</span>` : '–'}</div>`;
     h += `<div class="tvsec">Du: ${esc(me.name)} – ${esc(B.charName(me.char))} <button class="grey tvrb" id="roleBtn">Rolle</button></div>`;
     h += `<div class="tvme ${S.me === active ? 'turn' : ''}">${lifeTxt(me)} <span class="small">Ausgelegt:</span> ${me.table.map(c => `<span class="chip mine ${moveFor(c.id) ? 'playable' : ''}" data-sel="${c.id}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts</span>'}</div>`;
     h += `<div class="tvsec">Deine Handkarten (${S.hand.length}) <span class="small">antippen = groß ansehen und spielen</span></div><div class="tvhand">`;
@@ -286,7 +338,7 @@
     h += '</div>';
     const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
     h += '<div class="tvbtns">';
-    if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
+    if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice' && req.purpose !== 'drawpile')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
     if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
@@ -309,14 +361,14 @@
   function overlays() {
     let h = '';
     const req = S.request;
-    if (req && req.type === 'choose') h += renderChoose(req);
+    if (req && req.type === 'choose' && req.purpose !== 'drawpile') h += renderChoose(req);
     if (ui.guessFor != null && S.players[ui.guessFor]) {
       const gi = ui.guessFor, q = S.players[gi], cur = ui.guess[gi], ch = B.chars[q.char];
       const abil = S.easy || !ch ? 'Einfacher Modus: keine Fähigkeiten.' : B.desc(ch.beschreibung_de);
       const roleHtml = q.role
         ? `<div class="irole"><img src="${roleImg(q.role)}" alt=""><b>Rolle: ${esc(B.ROLE[q.role])}${q.alive ? '' : ' (ausgeschieden)'}</b></div>`
         : '<div class="small">Rolle verdeckt. Vermutung markieren:</div><div class="gopts">' +
-          ['sheriff', 'deputy', 'outlaw', 'renegade'].map(r => `<button data-g="${r}" class="${cur === r ? 'sel' : ''}"><img src="${roleImg(r)}" alt=""><span>${B.ROLE[r]}</span></button>`).join('') +
+          ['deputy', 'outlaw', 'renegade'].map(r => `<button data-g="${r}" class="${cur === r ? 'sel' : ''}"><img src="${roleImg(r)}" alt=""><span>${B.ROLE[r]}</span></button>`).join('') +
           '</div>';
       h += `<div class="sheet guesssheet"><div class="guessbox"><img class="gpor" src="${q.alive ? B.portrait(q.char) : 'assets/charaktere/grabstein.png'}" alt="">
         <div class="gtxt"><h3>${esc(pname(gi))} – ${esc(B.charName(q.char))}</h3><div class="gab">${abil}</div>${roleHtml}
@@ -347,7 +399,8 @@
     if (discardFor(c.id)) btns += `<button class="grey" data-discard="${c.id}" data-quick="1">Abwerfen</button>`;
     if (!m && !discardFor(c.id)) btns += `<div class="small">${S.request && S.request.type === 'turn' ? 'Jetzt nicht spielbar' : 'Nur ansehen'}</div>`;
     btns += `<button class="grey" data-info="${c.id}">ⓘ Info</button>`;
-    return `<div class="selbar" style="left:${hLeft.toFixed(1)}px;bottom:${(root.clientHeight - handTop - u * 0.5).toFixed(1)}px"><b class="snm">${esc(B.cname(c))}</b>${btns}</div>`;
+    const desc = WS().info !== false ? `<div class="sdesc">${descHtml(c)}${c.fresh ? '<br><b>Grüne Karte: erst ab deinem nächsten Zug einsetzbar.</b>' : ''}</div>` : '';
+    return `<div class="selbar" style="left:${hLeft.toFixed(1)}px;bottom:${(root.clientHeight - handTop - u * 0.5).toFixed(1)}px"><b class="snm">${esc(B.cname(c))}</b>${desc}${btns}</div>`;
   }
   // Große Ansicht einer eigenen Karte mit Text und (wenn möglich) Knöpfen – jederzeit, auch während der Züge der Gegner
   function renderSheet() {
@@ -366,7 +419,7 @@
     if (discardFor(c.id)) btns += `<button class="grey" data-discard="${c.id}">Karte abwerfen</button>`;
     const sym = c.s ? `<div class="small">Symbol: ${B.SYMBOL[c.s][1]}</div>` : '';
     return `<div class="sheet" id="sheet"><div class="sbox"><div class="scard" id="sheetCard"></div>
-      <div class="stxt"><b class="nm">${esc(B.cname(c))}</b>${B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n'))}${sym}${B.summary(c) ? `<div class="bsum">${esc(B.summary(c))}</div>` : ''}${warn}</div>
+      <div class="stxt"><b class="nm">${esc(B.cname(c))}</b>${WS().info !== false ? descHtml(c) : `<button class="grey" data-info="${c.id}">ⓘ Info</button>`}${sym}${B.summary(c) ? `<div class="bsum">${esc(B.summary(c))}</div>` : ''}${warn}</div>
       <div class="sbtn">${btns}<button class="grey" id="sheetClose">Schließen</button></div></div></div>`;
   }
   function renderChoose(req) {
@@ -422,6 +475,8 @@
       ui.guessFor = null; render();
     });
     if (q('banner')) q('banner').onclick = showLog;
+    if (q('drawBtn')) q('drawBtn').onclick = () => answer({ pick: [] });
+    if (q('pDeck') && drawReq()) q('pDeck').onclick = () => answer({ pick: [] });
     if (q('hintBtn')) q('hintBtn').onclick = showHint;
     if (q('abBtn')) q('abBtn').onclick = () => { ui.abOpen = !ui.abOpen; render(); };
     if (q('endBtn')) q('endBtn').onclick = () => { ui.sel = null; answer({ act: 'end' }); };
@@ -472,6 +527,10 @@
       const el = root.querySelector(`.ts.opp[data-p="${t}"]`); if (el && inR(rect(el.querySelector('.char')), u)) return { k: 'opp', t, el };
     }
     if (d.dm) { const el = document.getElementById('pDisc'); if (inR(rect(el), u * 2)) return { k: 'disc', el }; }
+    if (d.m && (!d.m.targets.length || d.m.targets.includes(S.me))) {
+      const el = document.getElementById('mydrop'), ch = root.querySelector('.ts.me .char');
+      if (el && (inR(rect(el), 0) || inR(rect(ch), 0))) return { k: d.m.targets.length ? 'selft' : 'self', el };
+    }
     if (d.m) { const el = root.querySelector('.ring'); if (inR(rect(el), 0)) return { k: 'mid', el }; }
     return null;
   }
@@ -489,6 +548,7 @@
       root.classList.add('dragging');
       document.querySelectorAll('#board .selbar').forEach(x => x.remove());
       if (d.m) root.querySelectorAll('.ring').forEach(x => x.classList.add('dropable'));
+      if (d.m && (!d.m.targets.length || d.m.targets.includes(S.me))) { const x = document.getElementById('mydrop'); if (x) x.classList.add('dropable'); }
       if (d.dm) { const x = document.getElementById('pDisc'); if (x) x.classList.add('dropable'); }
       if (d.m) for (const t of d.m.targets) { const el = root.querySelector(`.ts.opp[data-p="${t}"]`); if (el) el.classList.add('dropable'); }
     }
@@ -517,7 +577,12 @@
     dragEndAt = Date.now();
     if (!z) return;
     if (z.k === 'opp') doPlay(d.id, z.t);
-    else if (z.k === 'disc') { ui.sel = null; answer({ act: 'discard', card: d.id }); }
+    else if (z.k === 'disc') {
+      const c = S.hand.find(x => x.id === d.id);
+      B.confirmBox('Karte wirklich abwerfen?', [`<b>${esc(c ? B.cname(c) : '')}</b> kommt auf den Ablagestapel.`], 'Ja, abwerfen', 'Abbrechen').then(ok => { if (ok) { ui.sel = null; answer({ act: 'discard', card: d.id }); } });
+    }
+    else if (z.k === 'self') doPlay(d.id);
+    else if (z.k === 'selft') doPlay(d.id, S.me);
     else if (z.k === 'mid') {
       if (!d.m.targets.length) doPlay(d.id);
       else if (d.m.targets.length === 1) doPlay(d.id, d.m.targets[0]);
@@ -534,6 +599,7 @@
     if (!req) { ui.reqId = null; ui.abOpen = false; }
     ui.text = isText();
     root.classList.toggle('textmode', ui.text);
+    document.body.classList.remove('mk1', 'mk2', 'mk3'); document.body.classList.add('mk' + (WS().marker || 1));
     if (ui.text) renderText(); else renderTable();
     bind();
     B.renderAck(S, { onOk: (id) => B.post('/api/ack', { id }).catch(() => {}) });
@@ -667,11 +733,13 @@
   // Neuer Zustand: Ereignisse auswerten, neu zeichnen, dann Animationen starten
   function onState(s) {
     const prev = S;
+    s.hand = sortHand(s.hand);
     const fx = s.fx || [];
     const top = fx.length ? fx[fx.length - 1].seq : 0;
     if (!prev || prev.kind !== 'game' || s.kind !== 'game' || ui.fxSeq < 0) { S = s; ui.fxSeq = top; clearFx(); ui.hidden.clear(); if (root.style.display !== 'none') render(); return; }
     const evs = fx.filter(f => f.seq > ui.fxSeq);
     ui.fxSeq = top;
+    if (!document.hidden) { let k = 0; for (const f of evs) { if (f.sound) { const d = Math.min(k, 4) * 90; k++; setTimeout(() => playSound(f.sound), d); } } }
     for (const f of evs) {
       if (f.kind !== 'visit' && f.from != null && f.to != null && f.from !== f.to) {
         ui.act = { from: f.from, to: f.to, t: Date.now() };
@@ -744,5 +812,5 @@
   window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S && root.style.display !== 'none') { clearFx(); ui.hidden.clear(); render(); } }, 120); });
   root.addEventListener('scroll', () => { if (ui.text) ui.textScroll = root.scrollTop; }, { passive: true });
   B.ready.then(() => B.listen('', onState));
-  window.BangBoard = { _drag: () => drag, render, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
+  window.BangBoard = { _drag: () => drag, render, audio: { unlock: audioUnlock, sync: audioSync, play: playSound, on(v) { boardOn = !!v; audioSync(); } }, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
 })();

@@ -43,7 +43,7 @@ for (const t of DATA.kartentypen) { TYPES[t.id] = t; KEY[t.schluessel] = t.id; }
 const CHARS = {};          // Schlüssel -> Charakter
 for (const c of DATA.charaktere) CHARS[c.schluessel] = c;
 
-const ROLE_NAMES = { sheriff: 'Sheriff', deputy: 'Hilfssheriff', outlaw: 'Outlaw', renegade: 'Kopfgeldjäger' };
+const ROLE_NAMES = { sheriff: 'Sheriff', deputy: 'Hilfssheriff', outlaw: 'Gesetzloser', renegade: 'Kopfgeldjäger' };
 // Rollenverteilung aus der App (Funktion 0x307CC): 3 Spieler Sonderregel, sonst schrittweise
 function rolesFor(n) {
   if (n === 3) return ['deputy', 'renegade', 'outlaw'];
@@ -104,6 +104,10 @@ class Game extends EventEmitter {
     this.ackKeys = () => [];               // vom Server gesetzt: wer bestätigen muss
     this.allChars = !!opts.allChars;
     this.notices = !!opts.notices;         // Einzelspieler-Webseite: Mensch muss Angriffe ohne Abwehrmöglichkeit mit OK bestätigen
+    this.hard = !!opts.hard;               // Schwer-Modus: Computer zählen Karten mit und stimmen sich besser ab
+    this.manualDraw = !!opts.manualDraw;   // Mensch zieht seine Karten selbst (Klick auf den Ziehstapel)
+    this.onSave = null;                    // Rückruf(Spielstand) zu Beginn jedes Zugs eines Menschen (Autosave)
+    this.startIdx = 0;
     this.deck = buildDeck(this.dodgeCity);
     this.discard = [];
     this.log = [];
@@ -115,8 +119,11 @@ class Game extends EventEmitter {
     this.round = 0;
     this.over = null;
     this.hostility = {};
-    const seats = shuffle(opts.seats.slice());
-    const roles = shuffle(rolesFor(seats.length));
+    this.scenario = opts.scenario || null;
+    if (opts.restore) { this.applySnapshot(opts.restore); return; }
+    const sc = this.scenario;
+    const seats = (sc || opts.noShuffle) ? opts.seats.slice() : shuffle(opts.seats.slice());
+    const roles = sc ? sc.roles.slice() : shuffle(rolesFor(seats.length));
     const allowed = this.dodgeCity || this.allChars ? Object.keys(CHARS) : BASE_CHARS.slice();
     const chosen = new Set(seats.map(s => s.char).filter(c => c && CHARS[c] && allowed.includes(c)));
     const pool = shuffle(allowed.filter(c => !chosen.has(c)));
@@ -141,7 +148,46 @@ class Game extends EventEmitter {
       by('outlaw').target = by('deputy').i;
     }
     for (const p of this.players) this.hostility[p.i] = {};
-    for (const p of this.players) this.draw(p, p.life);   // Startkarten = Lebenspunkte
+    if (sc) this.applyScenario(sc);
+    else for (const p of this.players) this.draw(p, p.life);   // Startkarten = Lebenspunkte
+  }
+
+  // ---------- Übungsspiel: feste Rollen, Charaktere, Handkarten und Kartenstapel ----------
+  applyScenario(sc) {
+    const pool = buildDeck(false);
+    const take = key => { const j = pool.findIndex(c => k(c) === key); return j < 0 ? null : pool.splice(j, 1)[0]; };
+    this.players.forEach((p, i) => {
+      p.hand = ((sc.hands && sc.hands[i]) || []).map(take).filter(Boolean);
+      p.table = ((sc.tables && sc.tables[i]) || []).map(take).filter(Boolean);
+      if (sc.life && sc.life[i]) p.life = Math.min(sc.life[i], p.maxLife);
+    });
+    const top = (sc.top || []).map(take).filter(Boolean);
+    const filler = []; let id = 1000;
+    for (let n = 0; n < 80; n++) filler.push({ id: id++, t: KEY[sc.filler[n % sc.filler.length]], s: null });
+    this.deck = filler.concat(top.reverse());
+  }
+
+  // ---------- Spielstand (Autosave) und Neustart ----------
+  snapshot() {
+    return JSON.parse(JSON.stringify({
+      v: 1, dodgeCity: this.dodgeCity, easy: this.easy, allChars: this.allChars, deck: this.deck, discard: this.discard,
+      players: this.players, turnIdx: this.turnIdx, round: this.round, hostility: this.hostility, log: this.log.slice(-30),
+      startIdx: this.startIdx, fxSeq: this.fxSeq,
+    }));
+  }
+  applySnapshot(sn) {
+    this.deck = sn.deck; this.discard = sn.discard; this.players = sn.players; this.turnIdx = sn.turnIdx; this.round = sn.round;
+    this.hostility = sn.hostility; this.log = sn.log || []; this.startIdx = sn.startIdx || 0; this.fxSeq = sn.fxSeq || 0;
+    this.dodgeCity = !!sn.dodgeCity; this.easy = !!sn.easy; this.allChars = !!sn.allChars;
+    for (const p of this.players) p.flags = {};
+  }
+  // Optionen für „Neustart“: gleiche Spieler und Charaktere, Rollen werden neu gemischt
+  restartOpts() {
+    return {
+      seats: this.players.map(p => ({ name: p.name, ai: p.ai, token: p.token, char: p.char })), noShuffle: true, allChars: true,
+      dodgeCity: this.dodgeCity, easy: this.easy, confirmAI: this.confirmAI, notices: this.notices, hard: this.hard, manualDraw: this.manualDraw,
+      aiDelay: this.baseDelay,
+    };
   }
 
   // ---------- Grundfunktionen ----------
@@ -317,11 +363,16 @@ class Game extends EventEmitter {
   cardOpt(c, extra) { return Object.assign({ id: 'c' + c.id, label: cname(c), card: { id: c.id, t: c.t, s: c.s } }, extra || {}); }
 
   // ---------- Spielablauf ----------
-  async run() {
+  async run(resume) {
     try {
-      this.say('Das Spiel beginnt!');
-      const start = this.players.find(p => p.role === 'sheriff') || this.players.find(p => p.role === 'deputy');
-      this.turnIdx = start.i;
+      let start;
+      if (resume) { start = this.players[this.startIdx] || this.players[0]; this.say('Das Spiel geht weiter.'); }
+      else {
+        this.say('Das Spiel beginnt!');
+        start = this.players.find(p => p.role === 'sheriff') || this.players.find(p => p.role === 'deputy');
+        this.turnIdx = start.i;
+      }
+      this.startIdx = start.i;
       for (;;) {
         const p = this.turnPlayer;
         if (p.alive) await this.turn(p);
@@ -339,6 +390,7 @@ class Game extends EventEmitter {
   }
 
   async turn(p) {
+    if (!p.ai && p.alive && this.onSave) { try { this.onSave(this.snapshot()); } catch (e) { /* Speichern ist nur eine Zugabe */ } }
     p.bangs = 0; p.flags = {};
     for (const c of p.table) delete c.fresh;
     this.fx({ sound: 'pass_turn', kind: 'turn', to: p.i, text: `${p.name} ist am Zug.` });
@@ -443,6 +495,7 @@ class Game extends EventEmitter {
 
   async phase1(p) {
     const ab = (key) => this.ability(p, key);
+    if (this.manualDraw && !p.ai) await this.ask(p, { type: 'choose', title: 'Tippe auf den Ziehstapel, um deine Karten zu ziehen.', options: [], counts: [0], purpose: 'drawpile', none: 'Karten ziehen' });
     if (ab('PAT_BRENNAN')) {
       const opts = [{ id: 'normal', label: 'Normal 2 Karten ziehen' }];
       for (const q of this.others(p)) for (const c of q.table) opts.push(this.cardOpt(c, { label: `${cname(c)} von ${q.name}`, owner: q.i }));
@@ -908,7 +961,7 @@ class Game extends EventEmitter {
       return;
     }
     if (killer && killer.alive && killer !== p) {
-      if (p.role === 'outlaw') { this.draw(killer, 3); this.fx({ sound: 'jingle_unlock', to: killer.i, text: `Ein Outlaw wurde ausgeschaltet! ${killer.name} erhält 3 Karten.` }); }
+      if (p.role === 'outlaw') { this.draw(killer, 3); this.fx({ sound: 'jingle_unlock', to: killer.i, text: `Ein Gesetzloser wurde ausgeschaltet! ${killer.name} erhält 3 Karten.` }); }
       if (p.role === 'deputy' && killer.role === 'sheriff') {
         killer.hand.concat(killer.table).forEach(c => this.toDiscard(c)); killer.hand = []; killer.table = [];
         this.fx({ sound: 'bad_luck', to: killer.i, text: 'NEEEIN! Der Sheriff hat einen Hilfssheriff ausgeschaltet und verliert alle Karten!' });
@@ -922,7 +975,7 @@ class Game extends EventEmitter {
     const sheriff = this.players.find(p => p.role === 'sheriff');
     if (!sheriff.alive) {
       if (al.length === 1 && al[0].role === 'renegade') return this.finish(al, 'Der Kopfgeldjäger gewinnt!');
-      return this.finish(this.players.filter(p => p.role === 'outlaw'), 'Die Outlaws gewinnen!');
+      return this.finish(this.players.filter(p => p.role === 'outlaw'), 'Die Gesetzlosen gewinnen!');
     }
     if (!al.some(p => p.role === 'outlaw' || p.role === 'renegade'))
       return this.finish(this.players.filter(p => p.role === 'sheriff' || p.role === 'deputy'), 'Die Gesetzeshüter gewinnen!');
@@ -932,6 +985,7 @@ class Game extends EventEmitter {
     for (const p of this.players) p.revealed = true;
     this.over = { winners: winners.map(p => p.i), text };
     this.fx({ sound: 'jingle_win', kind: 'win', text });
+    this.emit('over');
     throw new GameOver(text);
   }
 
@@ -978,13 +1032,13 @@ class Game extends EventEmitter {
   }
 }
 
-module.exports = { Game, BASE_CHARS, TYPES, KEY, CHARS, ROLE_NAMES, DATA, rolesFor, k, cname, WEAPON_RANGE, MISSED_HAND, MISSED_GREEN, ACTIVE_GREEN };
+module.exports = { Game, buildDeck, BASE_CHARS, TYPES, KEY, CHARS, ROLE_NAMES, DATA, rolesFor, k, cname, WEAPON_RANGE, MISSED_HAND, MISSED_GREEN, ACTIVE_GREEN };
 
 });
 def("ai", function (module, exports, require, __dirname) {
 'use strict';
 // Computergegner für BANG!
-const { TYPES, WEAPON_RANGE, k, rolesFor } = require('./engine');
+const { TYPES, WEAPON_RANGE, k, rolesFor, buildDeck, MISSED_HAND } = require('./engine');
 
 const BASE_VALUE = {
   BANG: 6, MISSED: 6, BEER: 7, PANIC: 7, CAT_BALOU: 6, DUEL: 5, INDIANS: 6, GENERAL_STORE: 4, STAGECOACH: 7, WELLS_FARGO: 8,
@@ -1000,6 +1054,34 @@ function cardValue(g, p, c) {
   if (key === 'BEER' && p.life <= 1) v += 3;
   if ((key === 'MISSED' || key === 'DODGE') && p.life <= 2) v += 2;
   return v;
+}
+
+// ---------- Schwer-Modus: Karten mitzählen (nur mit Infos, die am Tisch für alle sichtbar sind + eigene Hand) ----------
+// Alle noch nicht gesehenen Karten = ganzes Deck minus Ablagestapel, ausliegende Karten und eigene Hand.
+function unseen(g, p) {
+  const seen = new Set();
+  for (const c of g.discard) seen.add(c.id);
+  for (const q of g.players) for (const c of q.table) seen.add(c.id);
+  for (const c of p.hand) seen.add(c.id);
+  const all = g.fullDeckCache || (g.fullDeckCache = buildDeck(g.dodgeCity));
+  return all.filter(c => !seen.has(c.id));
+}
+// Wahrscheinlichkeit, dass q mindestens eine Karte aus keys auf der Hand hat (Ziehen ohne Zurücklegen)
+function probHas(g, p, q, keys) {
+  const u = unseen(g, p); const N = u.length; const h = q.hand.length;
+  if (!h || !N) return 0;
+  const m = u.filter(c => keys.includes(k(c))).length;
+  let none = 1;
+  for (let j = 0; j < Math.min(h, N); j++) none *= Math.max(0, (N - m - j)) / (N - j);
+  return 1 - none;
+}
+function probGlueck(g, p) { const u = unseen(g, p); return u.length ? u.filter(c => c.s === 'glueck').length / u.length : 0.25; }
+// Wie wahrscheinlich ist es, dass ein BANG! auf q durchkommt?
+function hitChance(g, p, q) {
+  let pass = 1 - probHas(g, p, q, MISSED_HAND);
+  if (q.table.some(c => k(c) === 'BARREL') || g.ability(q, 'JOURDONNAIS')) pass *= (1 - probGlueck(g, p));
+  if (q.table.some(c => ['IRON_PLATE', 'TEN_GALLON_HAT', 'SOMBRERO', 'BIBLE'].includes(k(c)))) pass *= 0.8;
+  return pass;
 }
 
 // Wie feindlich ist q aus Sicht von p? > 0 = Gegner
@@ -1035,6 +1117,7 @@ function enemyScore(g, p, q) {
     case 'outlaw':
       if (q.role === 'sheriff') return 10;
       if (known === 'outlaw') return -50;
+      if (g.hard && os >= 2) return -8;              // Schwer: wer den Sheriff beschossen hat, gehört zum eigenen Team
       return os < 0 ? 2 - os : (os > 0 ? -2 : 0.5);
     case 'renegade': {
       const othersAlive = g.alive.filter(x => x !== p && x.role !== 'sheriff').length;
@@ -1051,6 +1134,7 @@ function bestTarget(g, p, ids, wantEnemy = true) {
     let v = enemyScore(g, p, q);
     if (wantEnemy && v <= 0) continue;
     v += (q.maxLife - q.life) * 0.4 + (q.life <= 1 ? 2 : 0);
+    if (g.hard && wantEnemy) v += hitChance(g, p, q) * 3 + (q.life <= 1 ? 2 : 0);   // Schwer: lieber dort schießen, wo es trifft und tötet
     if (!best || v > bv) { best = i; bv = v; }
   }
   return best == null ? null : { i: best, v: bv };
@@ -1092,8 +1176,21 @@ function decideTurn(g, p, req) {
     } else if (key === 'JAIL') { const t = attackT(); if (t != null) v = 6 + t * 0.3; }
     else if (['BANG', 'MISSED', 'PUNCH', 'SPRINGFIELD', 'KNIFE', 'DERRINGER', 'PEPPERBOX', 'BUFFALO_RIFLE'].includes(key)) {
       if (key === 'MISSED' && hand.filter(x => k(x) === 'MISSED').length <= 1 && bangsInHand === 0 && p.life <= 2) continue;
-      const t = attackT(); if (t != null) v = 7 + t * 0.4 - (key === 'SPRINGFIELD' ? 1 : 0);
-    } else if (key === 'DUEL') { const t = attackT(); if (t != null) v = bangsInHand >= 1 ? 5 + t * 0.3 : 2; }
+      const t = attackT(); if (t != null) {
+        v = 7 + t * 0.4 - (key === 'SPRINGFIELD' ? 1 : 0);
+        if (g.hard && target != null && ['BANG', 'PUNCH', 'SPRINGFIELD', 'KNIFE', 'DERRINGER', 'PEPPERBOX', 'BUFFALO_RIFLE'].includes(key)) {
+          const hc = hitChance(g, p, g.players[target]);
+          v += hc * 3 - 2;                           // wahrscheinliche Treffer zuerst, sicher abgewehrte nach hinten
+          if (hc < 0.25 && p.hand.length <= 4) v -= 3;
+        }
+      }
+    } else if (key === 'DUEL') {
+      const t = attackT();
+      if (t != null) {
+        v = bangsInHand >= 1 ? 5 + t * 0.3 : 2;
+        if (g.hard && target != null) { const qq = g.players[target]; v += (bangsInHand - 1) * 1.2 - probHas(g, p, qq, ['BANG']) * 3 * (qq.hand.length > bangsInHand ? 1.3 : 0.6); }
+      }
+    }
     else if (['GATLING', 'HOWITZER', 'INDIANS'].includes(key)) {
       let s = 0; for (const q of others) { const e = enemyScore(g, p, q); s += e > 0 ? 3 : (e < -1 ? -3 : 0); }
       if (s > 0) v = 6 + s * 0.5;
@@ -1191,7 +1288,7 @@ function whyTarget(g, p, q) {
   const sh = g.players.find(x => x.role === 'sheriff');
   if (g.players.length === 3) return p.target === q.i ? `Im Spiel zu dritt hat jeder ein festes Ziel: deins ist ${q.name}.` : `${q.name} hat dich als Ziel oder ist ein möglicher Gegner.`;
   if (g.alive.length === 2) return `Nur noch ihr zwei seid übrig, ${q.name} ist dein Gegner.`;
-  if (p.role === 'outlaw' && q.role === 'sheriff') return 'Du bist Outlaw: Dein Ziel ist der Sheriff.';
+  if (p.role === 'outlaw' && q.role === 'sheriff') return 'Du bist Gesetzloser: Dein Ziel ist der Sheriff.';
   if (p.role === 'renegade') {
     if (q.role === 'sheriff') return 'Nur noch du und der Sheriff sind übrig, jetzt musst du ihn ausschalten.';
     return `Als Kopfgeldjäger musst du erst die anderen ausschalten, bevor der Sheriff drankommt. ${q.name} ist ein möglicher Gegner.`;

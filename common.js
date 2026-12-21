@@ -2,10 +2,10 @@
 // Gemeinsame Hilfsfunktionen für Fernseher und Handy
 const B = {
   types: {}, chars: {}, ready: null,
-  ROLE: { sheriff: 'Sheriff', deputy: 'Hilfssheriff', outlaw: 'Outlaw', renegade: 'Kopfgeldjäger' },
+  ROLE: { sheriff: 'Sheriff', deputy: 'Hilfssheriff', outlaw: 'Gesetzloser', renegade: 'Kopfgeldjäger' },
   ROLE_IMG: { sheriff: 'sceriffo', deputy: 'vice', outlaw: 'fuorilegge', renegade: 'rinnegato' },
   GOAL: {
-    sheriff: 'Schalte alle Outlaws und den Kopfgeldjäger aus.',
+    sheriff: 'Schalte alle Gesetzlosen und den Kopfgeldjäger aus.',
     deputy: 'Hilf dem Sheriff und beschütze ihn um jeden Preis.',
     outlaw: 'Schalte den Sheriff aus.',
     renegade: 'Bleib als Letzter übrig: erst alle anderen, dann den Sheriff ausschalten.',
@@ -77,7 +77,14 @@ B.card = function (c, cls) {
     (c.s ? `<span class="sym sym-${c.s}" title="${B.SYMBOL[c.s][1]}"><img src="assets/grafik/${B.SYMBOL[c.s][0]}.png" alt=""></span>` : '') +
     (c.fresh ? '<span class="fresh">ab nächster Runde</span>' : '');
   d.dataset.id = c.id;
+  if (c.fresh) d.classList.add('isfresh');
   return d;
+};
+// Handkarten sortieren: Angriff, Abwehr, Heilung, Karten ziehen, Eingriff in andere, blaue, grüne Karten; gleiche Karten zusammen
+B.SORT_GROUPS = [['BANG', 'PUNCH', 'SPRINGFIELD'], ['MISSED', 'DODGE'], ['BEER', 'SALOON', 'WHISKY', 'TEQUILA'], ['STAGECOACH', 'WELLS_FARGO', 'GENERAL_STORE'], ['PANIC', 'CAT_BALOU', 'DUEL', 'INDIANS', 'GATLING', 'BRAWL', 'RAG_TIME']];
+B.sortHand = function (h) {
+  const key = (c) => { const t = B.types[c.t]; if (!t) return 999; for (let g = 0; g < B.SORT_GROUPS.length; g++) { const k = B.SORT_GROUPS[g].indexOf(t.schluessel); if (k >= 0) return g * 100 + k; } return (t.farbe === 'blau' ? 5 : t.farbe === 'gruen' ? 6 : 4) * 100 + t.id; };
+  return (h || []).slice().sort((a, b) => key(a) - key(b) || a.id - b.id);
 };
 B.portrait = function (key) { const c = B.chars[key]; return c ? 'assets/' + c.bild : ''; };
 B.charName = function (key) { const c = B.chars[key]; return c ? c.name_de : key; };

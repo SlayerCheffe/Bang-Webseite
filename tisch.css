@@ -244,3 +244,37 @@ body.playing #menuBtn { left: calc(env(safe-area-inset-left) + 0px); right: auto
 
 #board img, #fxlayer img { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
 #board .handin .card { user-select: none; -webkit-user-select: none; }
+
+/* ---------- Version 1.4 ---------- */
+#board .mytable { align-items: flex-end; }
+#board .mytable .card.gapl { margin-left: calc(var(--mov, 0px) + var(--gapx, 0px)); }
+#board .mydrop { position: absolute; display: none; pointer-events: none; z-index: 2; border-radius: 12px; }
+#board.dragging .mydrop.dropable { display: block; border: 3px dashed #7ee05a99; background: #7ee05a14; }
+#board.dragging .mydrop.dropable.hot { border: 4px solid #7ee05a; background: #7ee05a33; }
+/* Markierung „erst ab nächster Runde“: 1 = Stern (Standard), 2 = anderer Rahmen, 3 = Abstand */
+body.mk1 #board .card .fresh { font-size: 0; padding: 0; width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); border-radius: 50%; background: #000c; display: flex; align-items: center; justify-content: center; right: 3%; top: 3%; }
+body.mk1 #board .card .fresh::before { content: '★'; font-size: calc(var(--cw) * .2); color: #ffd34d; line-height: 1; }
+body.mk2 #board .card .fresh, body.mk3 #board .card .fresh { display: none; }
+body.mk2 #board .card.isfresh { outline: 3px dashed #ff9d3d; outline-offset: -2px; filter: saturate(.55) brightness(.8); border-radius: 8px; }
+#board .legend { position: absolute; z-index: 5; font-size: calc(var(--u) * 2.6); color: #ffe9b0; background: #000a; border-radius: 8px; padding: 1px 8px; pointer-events: none; }
+/* Beschreibung der angetippten Karte */
+#board .selbar .sdesc { width: 100%; font-size: calc(var(--u) * 2.3); line-height: 1.25; color: #f3e6c4; max-height: calc(var(--u) * 15); overflow: auto; }
+#board .selbar .sdesc .glyph { height: 1.2em; vertical-align: middle; }
+/* Karten selbst ziehen */
+#board .center #pDeck.drawme { cursor: pointer; border-radius: 8px; animation: drawpulse 1s ease-in-out infinite; }
+@keyframes drawpulse { 0%, 100% { box-shadow: 0 0 0 3px #ffd34d, 0 0 14px 4px #ffd34d88; transform: scale(1); } 50% { box-shadow: 0 0 0 5px #ffe17a, 0 0 30px 12px #ffd34dcc; transform: scale(1.06); } }
+/* Übungsspiel: Anleitung */
+#board .guide { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--u) * 11); max-width: 46%; z-index: 11; background: #0b3014e0; border: 2px solid #7ee05a; border-radius: 12px; padding: calc(var(--u) * 1) calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.5); line-height: 1.25; color: #eaffea; pointer-events: none; }
+#board.textmode .guide { position: static; transform: none; max-width: none; margin: 10px 0 0; font-size: 15px; padding: 8px 10px; }
+#board.textmode .sheet { overflow: auto; }
+/* Hochformat/kleine Höhen: überall scrollbar, Scrollbalken sichtbar */
+html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #d7f0cf88; border-radius: 6px; }
+::-webkit-scrollbar-track { background: #0003; }
+/* „Los geht’s“ */
+#goov { position: fixed; inset: 0; z-index: 150; background: #000a; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }
+#goov .gobox { background: #1d3b22; border: 3px solid #ffd34d; border-radius: 16px; padding: 18px 22px; max-width: min(92vw, 560px); text-align: center; max-height: 96vh; overflow: auto; }
+#goov .gobox h2 { margin: 0 0 8px; color: #f3dca0; }
+#goov .gobox p { margin: 6px 0; line-height: 1.35; }
+#goov .gobox button { font-size: 24px; padding: 12px 28px; margin-top: 10px; }

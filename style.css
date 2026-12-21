@@ -277,3 +277,11 @@ img.mini { width: 30px; height: 30px; border-radius: 6px; vertical-align: middle
 .opt.hint { outline: 4px solid #ffe17a; box-shadow: 0 0 14px 4px #ffe17aaa; }
 button.hint { outline: 4px solid #ffe17a; outline-offset: 2px; animation: hintpulse 1.2s ease-in-out infinite; }
 @keyframes hintpulse { 50% { box-shadow: 0 0 22px 8px #ffe17a; } }
+
+/* Beitreten: QR-Code und große Adresse (Fernseher-Startseite) */
+#joinbox { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+#qr svg { border-radius: 10px; display: block; }
+#joinbox .bigip { font-size: 58px; font-weight: 900; color: #ffe17a; line-height: 1.05; letter-spacing: 1px; }
+#joinbox .bigpath { font-size: 40px; font-weight: 800; color: #fff; }
+#joinbox .otherurl { font-size: 22px; color: #ffe17a; margin-top: 6px; }
+#joinsteps { margin-top: 6px; }
