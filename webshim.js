@@ -56,5 +56,5 @@
     push();
   }
   function allowed() { return settings.dodge ? Object.keys(CHARS) : BASE_CHARS.slice(); }
-  window.BangWeb = { settings, save, start, stop, allowed, isRunning: () => !!game, view };
+  window.BangWeb = { settings, save, start, stop, allowed, isRunning: () => !!game, view, _test: { game: () => game, push } };
 })();

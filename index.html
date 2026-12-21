@@ -8,7 +8,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BANG!">
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d3b22">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tisch.css">
@@ -25,6 +28,8 @@
   #start input[type=range] { width: 100%; }
   #start .links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 12px; }
   #start .links a { color: #ffe17a; font-size: 17px; }
+  #start .a2hs { background: #ffe9b022; border: 1px solid #ffd34d88; border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; font-size: 15px; line-height: 1.35; }
+  #start .a2hs b { color: #ffe9b0; }
   .bigbtn { width: 100%; font-size: 22px; padding: 14px; margin-top: 8px; }
 </style>
 </head>
@@ -32,7 +37,6 @@
 <button id="menuBtn" class="grey" style="display:none" title="Menü">☰</button>
 <div class="hwrap" id="start"></div>
 <div id="board" style="display:none"></div>
-<div id="rotate"><div class="ic">⟳</div><div>Bitte das Handy drehen.<br>BANG! wird im Querformat gespielt.</div></div>
 <script src="common.js"></script>
 <script src="ui.js"></script>
 <script src="spiel.js"></script>
@@ -51,6 +55,14 @@
     const lines = ver.historie.map(h => `<b>Version ${esc(h.version)}</b> (${esc(h.datum)})<ul style="margin:4px 0 12px;padding-left:20px;text-align:left">${h.aenderungen.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`);
     B.confirmBox('Versionshistorie', lines, 'Schließen', null);
   }
+  // Vollbild ohne Browser-Leisten geht nur, wenn die Seite vom Home-Bildschirm gestartet wird
+  function standalone() { return window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches); }
+  function fullHint() {
+    if (standalone()) return '';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) return `<div class="a2hs"><b>Vollbild ohne Safari-Leisten:</b> In Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil), dann <b>„Zum Home-Bildschirm“</b>. BANG! danach über das neue Symbol auf dem Home-Bildschirm starten.<br>Im Querformat siehst du den Tisch, im Hochformat die Textversion.</div>`;
+    return '<div class="a2hs">Tipp: Im Querformat siehst du den Tisch, im Hochformat die Textversion. Über das Browser-Menü „Zum Startbildschirm hinzufügen“ läuft BANG! ohne Browser-Leisten.</div>';
+  }
   function showStart() {
     W.stop(); overShown = false;
     appEl.style.display = 'none'; menuBtn.style.display = 'none'; startEl.style.display = '';
@@ -68,6 +80,7 @@
       <div class="row" style="display:block"><div>Geschwindigkeit: <b id="spTxt">${SPEED_NAMES[s.speed]}</b></div><input type="range" id="sSpeed" min="0" max="4" step="1" value="${s.speed}"></div>
       <button class="grey bigbtn" id="bChar" style="font-size:18px">Charakter: ${esc(chName())}</button>
       <button class="green bigbtn" id="bStart">Spiel starten</button>
+      ${fullHint()}
       <div class="links"><a href="anleitung.html">Anleitung für Neulinge</a><a href="charaktere.html">Charaktere ansehen</a><a href="#" id="lHist">Version <span id="verno">${ver ? esc(ver.version) : ''}</span> – Historie</a></div></div>`;
     const $ = id => document.getElementById(id);
     const clampA = () => { s.ais = Math.max(2, Math.min(7, s.ais)); $('aVal').textContent = s.ais; W.save(); };

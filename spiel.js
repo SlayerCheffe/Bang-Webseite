@@ -685,19 +685,19 @@ class Game extends EventEmitter {
       case 'CANTEEN': this.fx({ sound: 'beer', kind: 'card', card: c, from: p.i, to: p.i, text: `${p.name} benutzt die Kantine.` }); this.heal(p, 1); return;
       case 'TEQUILA': this.fx({ sound: 'beer', kind: 'card', card: c, from: p.i, to: tgt.i, text: `${p.name} spielt Tequila für ${tgt.name}.` }); this.heal(tgt, 1); return;
       case 'SALOON':
-        this.fx({ sound: 'beer', kind: 'card', card: c, from: p.i, text: `${p.name} spielt Saloon: alle erhalten einen Lebenspunkt.` });
-        for (const q of this.alive) this.heal(q, 1);
+        this.fx({ sound: 'beer', kind: 'card', card: c, from: p.i, sweep: true, text: `${p.name} spielt Saloon: alle erhalten einen Lebenspunkt.` });
+        try { for (const q of this.alive) { this.fx({ kind: 'visit', card: c, from: p.i, to: q.i }); this.heal(q, 1); } } finally { this.fx({ kind: 'visitend', card: c }); }
         return;
       case 'STAGECOACH': this.draw(p, 2); this.fx({ sound: 'stagecoach', kind: 'card', card: c, from: p.i, text: `${p.name} spielt Postkutsche und zieht 2 Karten.` }); return;
       case 'WELLS_FARGO': this.draw(p, 3); this.fx({ sound: 'stagecoach', kind: 'card', card: c, from: p.i, text: `${p.name} spielt Wells Fargo und zieht 3 Karten.` }); return;
       case 'PONY_EXPRESS': this.draw(p, 3); this.fx({ sound: 'horse', kind: 'card', card: c, from: p.i, text: `${p.name} benutzt Pony Express und zieht 3 Karten.` }); return;
       case 'GATLING': case 'HOWITZER':
-        this.fx({ sound: key === 'GATLING' ? 'shot_gatling' : 'shot_howitzer', kind: 'card', card: c, from: p.i, text: `${p.name} spielt ${name} auf alle anderen!` });
-        for (const q of this.orderFrom(p).slice(1)) { if (!q.alive) continue; this.hostile(p, q); await this.attack(p, q, c, false); if (this.over) return; }
+        this.fx({ sound: key === 'GATLING' ? 'shot_gatling' : 'shot_howitzer', kind: 'card', card: c, from: p.i, sweep: true, text: `${p.name} spielt ${name} auf alle anderen!` });
+        try { for (const q of this.orderFrom(p).slice(1)) { if (!q.alive) continue; this.fx({ kind: 'visit', card: c, from: p.i, to: q.i }); this.hostile(p, q); await this.attack(p, q, c, false); if (this.over) return; } } finally { this.fx({ kind: 'visitend', card: c }); }
         return;
       case 'INDIANS':
-        this.fx({ sound: 'indians', kind: 'card', card: c, from: p.i, text: `${p.name} spielt Indianer!` });
-        for (const q of this.orderFrom(p).slice(1)) { if (!q.alive) continue; this.hostile(p, q); await this.indians(p, q, c); }
+        this.fx({ sound: 'indians', kind: 'card', card: c, from: p.i, sweep: true, text: `${p.name} spielt Indianer!` });
+        try { for (const q of this.orderFrom(p).slice(1)) { if (!q.alive) continue; this.fx({ kind: 'visit', card: c, from: p.i, to: q.i }); this.hostile(p, q); await this.indians(p, q, c); } } finally { this.fx({ kind: 'visitend', card: c }); }
         return;
       case 'DUEL':
         this.hostile(p, tgt);
@@ -711,13 +711,15 @@ class Game extends EventEmitter {
       case 'CAT_BALOU': case 'CAN_CAN':
         return this.takeCard(p, tgt, c, 'discard');
       case 'BRAWL':
-        this.fx({ sound: 'brawl', kind: 'card', card: c, from: p.i, text: `${p.name} spielt Schlägerei!` });
-        for (const q of this.orderFrom(p).slice(1)) if (q.hand.length + q.table.length) await this.takeCard(p, q, c, 'discard', true);
+        this.fx({ sound: 'brawl', kind: 'card', card: c, from: p.i, sweep: true, text: `${p.name} spielt Schlägerei!` });
+        try { for (const q of this.orderFrom(p).slice(1)) if (q.hand.length + q.table.length) { this.fx({ kind: 'visit', card: c, from: p.i, to: q.i }); await this.takeCard(p, q, c, 'discard', true); } } finally { this.fx({ kind: 'visitend', card: c }); }
         return;
     }
   }
 
   async takeCard(p, tgt, c, mode, silentIntro) {
+    // ausgespielte Karte (Panik!, Cat Balou …) zeigen: für Verlauf und Animation in der Tischmitte
+    if (!silentIntro) this.fx({ sound: 'card_switch', kind: 'attack', card: c, from: p.i, to: tgt.i, text: `${p.name} spielt ${cname(c)} auf ${tgt === p ? 'sich selbst' : tgt.name}.` });
     if (this.immune(p, tgt, c)) { this.fx({ sound: 'fufu', text: `${cname(c)} hat keine Wirkung auf ${tgt.name} (Tipi).` }); return; }
     const opts = [];
     if (tgt !== p && tgt.hand.length) opts.push({ id: 'hand', label: `Zufällige Handkarte von ${tgt.name} (${tgt.hand.length})` });

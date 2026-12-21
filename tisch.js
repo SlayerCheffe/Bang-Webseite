@@ -1,12 +1,22 @@
 'use strict';
-// BANG! Webseite: Tischansicht im Querformat (Einzelspieler). Ersetzt handy.js auf der Webseite.
-// Zeigt alle Charaktere um den Tisch, Energieanzeige, Handkarten (Anzahl) der anderen, ausgelegte Karten nebeneinander,
-// unten die eigenen Handkarten. Karte antippen = große Ansicht mit Text und Knöpfen (jederzeit, auch bei den Zügen der Gegner).
+// BANG! Webseite (ab Version 1.3): Tisch im Querformat nach dem Vorbild des Original-iPad-Spiels
+// (Anordnung, Sektorlinien aus den Original-Texturen, Kartenfächer, Energiebogen, eigene Karten unten),
+// Textversion im Hochformat und Kartenanimationen (Ausspielen in der Tischmitte, Reaktionen, Ziehen vom Stapel).
 // Spiellogik und Daten kommen unverändert aus playerView() (engine.js) über webshim.js.
 (function () {
   const root = document.getElementById('board');
+  const fxl = document.createElement('div'); fxl.id = 'fxlayer';
+  // #board enthält die Tischfläche (#tb, wird neu gezeichnet) und darüber die Animationsebene (bleibt bestehen)
+  let tb = null;
+  function tbl() { if (!tb || !tb.isConnected) { root.innerHTML = '<div id="tb"></div>'; tb = root.firstChild; root.appendChild(fxl); } return tb; }
+  const probe = document.createElement('div'); probe.id = 'safeprobe'; document.body.appendChild(probe);
+  const QS = new URLSearchParams(location.search);
+  const DBG_INSET = QS.get('inset') ? QS.get('inset').split(',').map(Number) : null;   // nur für Tests: links,rechts,oben,unten
+  const SPEED_F = [3, 2, 1, 0.5, 0.27];
   let S = null;
-  let ui = {guess: {}, guessFor: null, sel: null, reqId: null, picks: [], hint: null, msg: '', abOpen: false, handScroll: 0, fxSeq: -1, act: null };
+  const freshUi = () => ({ guess: {}, guessFor: null, sel: null, reqId: null, picks: [], hint: null, msg: '', abOpen: false, handScroll: 0,
+    fxSeq: -1, act: null, actTimer: 0, hidden: new Set(), discUnder: null, textScroll: 0, text: false });
+  let ui = freshUi();
 
   function answer(ans) {
     ui.abOpen = false;
@@ -23,21 +33,88 @@
   function pname(i) { return i === S.me ? 'dich selbst' : S.players[i].name; }
   function hintCard(id) { return !!(ui.hint && ui.hint.cardIds && ui.hint.cardIds.includes(id)); }
   function hintOpt(id) { return !!(ui.hint && ui.hint.optionIds && ui.hint.optionIds.includes(id)); }
+  function others() { const N = S.players.length, a = []; for (let k = 1; k < N; k++) a.push(S.players[(S.me + k) % N]); return a; }
+  function roleImg(r) { return `assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[r]}.png`; }
+  function statusText() {
+    const req = S.request, turnP = S.players[S.turn];
+    if (S.over) return esc(S.over.text) + (S.over.winners.includes(S.me) ? ' 🏆' : '');
+    if (req && req.type === 'turn') return 'Du bist dran!';
+    if (req && req.type === 'choose') return 'Du musst reagieren';
+    return turnP ? esc(turnP.name) + ' ist am Zug' : '';
+  }
 
-  // Plätze (Mitte des Charakters in % der Bildschirmgröße, d = Richtung der ausgelegten Karten) nach dem Vorbild des Original-iPad-Spiels.
-  // Reihenfolge im Uhrzeigersinn von links unten; ich sitze unten rechts von der Mitte.
-  const SLOTS = {
-    1: [{ x: 50, y: 25, d: 1 }],
-    2: [{ x: 21, y: 22, d: 1 }, { x: 79, y: 22, d: -1 }],
-    3: [{ x: 9, y: 52, d: 1 }, { x: 50, y: 24, d: 1 }, { x: 91, y: 52, d: -1 }],
-    4: [{ x: 9, y: 52, d: 1 }, { x: 17, y: 21, d: 1 }, { x: 83, y: 21, d: -1 }, { x: 91, y: 52, d: -1 }],
-    5: [{ x: 8, y: 54, d: 1 }, { x: 14, y: 24, d: 1 }, { x: 50, y: 22, d: 1 }, { x: 86, y: 24, d: -1 }, { x: 92, y: 54, d: -1 }],
-    6: [{ x: 6, y: 66, d: 1 }, { x: 8, y: 31, d: 1 }, { x: 31, y: 19, d: 1 }, { x: 69, y: 19, d: -1 }, { x: 92, y: 31, d: -1 }, { x: 94, y: 66, d: -1 }],
-    7: [{ x: 6, y: 68, d: 1 }, { x: 7, y: 41, d: 1 }, { x: 22, y: 17, d: 1 }, { x: 50, y: 16, d: 1 }, { x: 78, y: 17, d: -1 }, { x: 93, y: 41, d: -1 }, { x: 94, y: 68, d: -1 }],
+  // ---------- Geometrie wie im Original ----------
+  // Sektorlinien aus den Original-Texturen (megatexture_aree_<N>players_00): Endpunkte am Bildrand als Anteil von Breite und Höhe.
+  // Die Linien laufen vom Rand der Tischmitte (Ellipse) zu diesen Punkten. Schlüssel = Spielerzahl.
+  const SEKT = {
+    3: [[.999, .935], [0, .932], [.501, 0]],
+    4: [[.999, .938], [0, .933], [0, .067], [.999, .069]],
+    5: [[.864, .999], [.14, .999], [0, .324], [.501, 0], [.999, .325]],
+    6: [[.999, .472], [.864, .999], [.14, .999], [0, .467], [.133, 0], [.869, 0]],
+    7: [[.999, .56], [.862, .999], [.138, .999], [0, .559], [0, .006], [.501, 0], [.999, .012]],
+    8: [[.999, .616], [.864, .999], [.14, .999], [0, .614], [0, .231], [.266, 0], [.738, 0], [.999, .236]],
   };
-  const ME_POS = { x: 70, y: 68 };
-  const CH_SIZE = { 1: 27, 2: 27, 3: 25, 4: 24, 5: 20, 6: 17, 7: 15 };
-  // Energieleiste: Segmente auf einem Bogen unter dem Charakter
+  // Aufbau je Anzahl Computergegner. Maße in u = 1 % der Tischhöhe, Lagen als Anteil von Breite/Höhe.
+  //  P     = Höhe der Charaktere (weniger Spieler = größer)
+  //  ring  = [Mitte y, Halbachse x, Halbachse y] der Tischmitte, pile = Kartenbreite Zieh-/Ablagestapel
+  //  me    = [x, y, Größe] eigener Charakter, hand = [linker Rand, Kartenhöhe], mt = Höhe der eigenen ausgelegten Karten
+  //  s     = Gegner im Uhrzeigersinn ab links unten: [x, y, ausgelegte Karten nach (1 rechts, -1 links), Fächer nach]
+  //  ban   = Lage der Meldung oben (Mitte als Anteil der Breite)
+  const LAY = {
+    2: { P: 46, ring: [.50, 24, 18], pile: 16, me: [.66, .775, 42], hand: [.12, 30], mt: 21, ban: .5,
+      s: [[.17, .33, 1, 1], [.83, .33, -1, -1]] },
+    3: { P: 42, ring: [.60, 21, 14.5], pile: 14, me: [.66, .78, 40], hand: [.22, 29], mt: 20, ban: .77,
+      s: [[.10, .52, 1, 1], [.5, .23, -1, 1], [.90, .52, -1, -1]] },
+    4: { P: 38, ring: [.49, 22, 16], pile: 15, me: [.66, .79, 38], hand: [.24, 28], mt: 19.5, ban: .5,
+      s: [[.10, .62, 1, 1], [.21, .23, 1, -1], [.79, .23, -1, 1], [.90, .60, -1, -1]] },
+    5: { P: 34, ring: [.58, 20, 14], pile: 13.5, me: [.65, .80, 35], hand: [.24, 27], mt: 18.5, ban: .27,
+      s: [[.10, .68, 1, 1], [.11, .32, 1, 1], [.5, .22, 1, -1], [.89, .32, -1, -1], [.90, .65, -1, -1]] },
+    6: { P: 31, ring: [.50, 20, 15.5], pile: 14, me: [.65, .81, 33], hand: [.24, 26], mt: 18, ban: .5,
+      s: [[.09, .70, 1, 1], [.09, .38, 1, 1], [.32, .19, -1, 1], [.68, .19, 1, -1], [.91, .37, -1, -1], [.91, .67, -1, -1]] },
+    7: { P: 28, ring: [.57, 18, 13], pile: 12.5, me: [.65, .82, 31], hand: [.24, 25], mt: 17, ban: .5,
+      s: [[.09, .73, 1, 1], [.08, .45, 1, 1], [.15, .17, 1, 1], [.5, .22, 1, -1], [.85, .17, -1, -1], [.92, .44, -1, -1], [.91, .70, -1, -1]] },
+  };
+
+  // Tischfläche: ohne die Ränder von Notch/Home-Balken; sehr breite Bildschirme bekommen seitlich Filz, schmale (Tablet) oben/unten
+  function frame() {
+    const W = root.clientWidth, H = root.clientHeight;
+    const cs = getComputedStyle(probe);
+    let l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0, t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0;
+    if (DBG_INSET) [l, r, t, b] = DBG_INSET;
+    const cw = W - l - r, ch = H - t - b;
+    let h = ch, w = Math.min(cw, ch * 2.35);
+    if (w < h * 1.85) h = w / 1.85;
+    return { W, H, l, r, t, b, x: l + (cw - w) / 2, y: t + (ch - h) / 2, w, h, u: h / 100 };
+  }
+  // Sektoren: Winkel der Linien (vom Tischmittelpunkt aus), sortiert im Uhrzeigersinn; "mine" = Sektor unten (eigener Platz)
+  function sectors(F, rc, N) {
+    const pts = SEKT[N] || SEKT[8];
+    const lines = pts.map(([ex, ey]) => Math.atan2(F.y + ey * F.h - rc.y, F.x + ex * F.w - rc.x)).sort((a, b) => a - b);
+    const n = lines.length;
+    const secs = lines.map((a1, k) => { let a2 = lines[(k + 1) % n]; if (a2 <= a1) a2 += 2 * Math.PI; return [a1, a2]; });
+    const down = Math.PI / 2;
+    let mine = secs.findIndex(([a1, a2]) => (down >= a1 && down <= a2) || (down + 2 * Math.PI >= a1 && down + 2 * Math.PI <= a2));
+    if (mine < 0) mine = 0;
+    return { lines, secs, mine };
+  }
+  function wheelSvg(F, rc, rx, ry, N, activeSeat) {
+    const { lines, secs, mine } = sectors(F, rc, N);
+    const R = 3 * Math.max(F.W, F.H);
+    const ell = (a) => { const t = 1 / Math.sqrt(Math.pow(Math.cos(a) / rx, 2) + Math.pow(Math.sin(a) / ry, 2)); return [rc.x + t * Math.cos(a), rc.y + t * Math.sin(a)]; };
+    const far = (a) => [rc.x + R * Math.cos(a), rc.y + R * Math.sin(a)];
+    const f = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
+    let svg = `<svg class="wheel" width="${F.W}" height="${F.H}" viewBox="0 0 ${F.W} ${F.H}">`;
+    if (activeSeat >= 0) {
+      const [a1, a2] = secs[(mine + activeSeat) % secs.length];
+      const pts = [];
+      for (let k = 0; k <= 12; k++) pts.push(far(a1 + (a2 - a1) * k / 12));
+      for (let k = 12; k >= 0; k--) pts.push(ell(a1 + (a2 - a1) * k / 12));
+      svg += `<polygon class="aw" points="${pts.map(f).join(' ')}"/>`;
+    }
+    for (const a of lines) { const p = ell(a), q = far(a); svg += `<line class="l1" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/><line class="l2" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`; }
+    return svg + '</svg>';
+  }
+  // Energieleiste: ein eigener Strich pro Lebenspunkt auf einem Bogen
   function arcHtml(life, max) {
     const pt = (t) => { const x = (1 - t) * (1 - t) * 6 + 2 * (1 - t) * t * 50 + t * t * 94, y = (1 - t) * (1 - t) * 5 + 2 * (1 - t) * t * 44 + t * t * 5; return x.toFixed(1) + ' ' + y.toFixed(1); };
     let outl = '', segs = '';
@@ -50,151 +127,188 @@
     }
     return `<svg class="arc" viewBox="0 0 100 30" aria-hidden="true"><g class="ol">${outl}</g><g class="sg">${segs}</g></svg>`;
   }
+  // Handkarten der anderen als Fächer (Rückseiten)
   function fanHtml(n) {
-    const c = Math.min(n, 6);
+    const c = Math.min(n, 7), span = Math.min(60, 13 * (c - 1));
     let h = '';
-    for (let j = 0; j < c; j++) h += `<img class="fb" style="--j:${j};--r:${((j - (c - 1) / 2) * 11).toFixed(1)}deg" src="assets/karten/rueckseite.png" alt="">`;
+    for (let j = 0; j < c; j++) { const r = c > 1 ? -span / 2 + span * j / (c - 1) : 0; h += `<img class="fb" style="--r:${r.toFixed(1)}deg" src="assets/karten/rueckseite.png" alt="">`; }
     return h;
   }
-  // Tisch in Sektoren wie im Original: Linien zwischen den Spielern, der Sektor des Spielers am Zug ist heller
-  function wheelSvg(seatPts, activeIdx) {
-    const W = root.clientWidth, H = root.clientHeight, u = H / 100;
-    const cx = W * 0.5, cy = H * 0.42, r0 = u * 16;
-    const ang = seatPts.map(p => Math.atan2(p.y * H / 100 - cy, p.x * W / 100 - cx));
-    const order = ang.map((a, i) => i).sort((i, j) => ang[i] - ang[j]);
-    const n = order.length;
-    const bounds = [];                                   // Grenze nach dem k-ten Spieler (in Reihenfolge)
-    for (let k = 0; k < n; k++) {
-      const a1 = ang[order[k]]; let a2 = ang[order[(k + 1) % n]]; if (k === n - 1) a2 += 2 * Math.PI;
-      bounds.push((a1 + a2) / 2);
-    }
-    const P = (a, r) => (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1);
-    let svg = `<svg class="wheel" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
-    if (activeIdx >= 0) {
-      const k = order.indexOf(activeIdx);
-      const bEnd = bounds[k], bStart = bounds[(k - 1 + n) % n] + (k === 0 ? -2 * Math.PI : 0);
-      const mid = (bStart + bEnd) / 2, R = 3 * Math.max(W, H);
-      svg += `<polygon class="aw" points="${P(bStart, r0)} ${P(bStart, R)} ${P(mid, R)} ${P(bEnd, R)} ${P(bEnd, r0)}"/>`;
-    }
-    for (const b of bounds) svg += `<line x1="${P(b, r0).split(',')[0]}" y1="${P(b, r0).split(',')[1]}" x2="${P(b, 3 * Math.max(W, H)).split(',')[0]}" y2="${P(b, 3 * Math.max(W, H)).split(',')[1]}"/>`;
-    return svg + '</svg>';
-  }
 
-  function render() {
-    if (!S || S.kind !== 'game' || S.me == null) return;
-    const hs = document.getElementById('handrow'); if (hs) ui.handScroll = hs.scrollLeft;
-    const me = S.players[S.me];
-    const req = S.request;
-    if (req && req.id !== ui.reqId) { ui.reqId = req.id; ui.picks = []; ui.hint = null; ui.msg = ''; ui.abOpen = false; if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
-    if (!req) { ui.reqId = null; ui.abOpen = false; }
-    const opp = S.players.filter(p => p.i !== S.me);
-    const slots = SLOTS[opp.length] || SLOTS[7];
-    const chu = CH_SIZE[opp.length] || 15;
+  // ---------- Querformat: Tisch ----------
+  function renderTable() {
+    const F = frame(), u = F.u, N = S.players.length, n = N - 1;
+    const L = LAY[n] || LAY[7];
+    const X = (fx) => F.x + fx * F.w, Y = (fy) => F.y + fy * F.h;
+    const me = S.players[S.me], req = S.request, opp = others();
     const turnP = S.players[S.turn];
-    // Hervorhebung: wer dran ist (groß, heller Sektor), und mit wem er gerade etwas macht oder wer reagieren muss (etwas größer, orange)
+    // Hervorhebung: wer dran ist (größer, heller Sektor) und mit wem er gerade etwas macht oder wer reagieren muss (etwas größer, orange)
     const active = !S.over && turnP && turnP.alive ? S.turn : -1;
     const partners = new Set();
     if (ui.act && Date.now() - ui.act.t < 3000) { partners.add(ui.act.from); partners.add(ui.act.to); }
     if (S.pending && !S.over) partners.add(S.pending.p);
     partners.delete(active);
-    const seatPts = opp.map((q, j) => slots[j]).concat([ME_POS]);
-    const seatIds = opp.map(q => q.i).concat([S.me]);
-    let h = '<div class="felt"></div>' + wheelSvg(seatPts, seatIds.indexOf(active)) + '<div class="ring"></div>';
+    const seatOf = (i) => (i - S.me + N) % N;
+    const rc = { x: X(.5), y: Y(L.ring[0]) }, rx = L.ring[1] * u, ry = L.ring[2] * u;
+    let h = '<div class="felt"></div>' + wheelSvg(F, rc, rx, ry, N, active >= 0 ? seatOf(active) : -1) +
+      `<div class="ring" style="left:${rc.x.toFixed(1)}px;top:${rc.y.toFixed(1)}px;width:${(2 * rx).toFixed(1)}px;height:${(2 * ry).toFixed(1)}px"></div>`;
     // Gegner
+    const P = L.P * u;
     opp.forEach((q, j) => {
-      const p = slots[j];
+      const sl = L.s[j] || L.s[L.s.length - 1];
       const d = S.dist[q.i];
-      const cls = ['ts', 'opp', q.i === active ? 'turn big' : (partners.has(q.i) ? 'part' : ''), S.pending && S.pending.p === q.i ? 'wait' : '', q.alive ? '' : 'dead',
+      const cls = [q.i === active ? 'turn big' : (partners.has(q.i) ? 'part' : ''), S.pending && S.pending.p === q.i ? 'wait' : '', q.alive ? '' : 'dead',
         ui.hint && ui.hint.target === q.i ? 'hint' : ''].join(' ');
-      const roleImg = q.role ? `<img class="role" src="assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[q.role]}.png" title="${B.ROLE[q.role]}" alt="">` : (ui.guess[q.i] ? `<img class="role guess" src="assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[ui.guess[q.i]]}.png" title="Vermutung: ${B.ROLE[ui.guess[q.i]]}" alt=""><span class="gq">?</span>` : '');
-      h += `<div class="${cls}" style="left:${p.x}%;top:${p.y}%;--ch:${chu};--dir:${p.d}" data-p="${q.i}"><div class="sin">
+      const rimg = q.role ? `<img class="role" src="${roleImg(q.role)}" title="${B.ROLE[q.role]}" alt="">`
+        : (ui.guess[q.i] ? `<span class="role guess"><img src="${roleImg(ui.guess[q.i])}" title="Vermutung: ${B.ROLE[ui.guess[q.i]]}" alt=""><b>?</b></span>` : '');
+      h += `<div class="ts opp ${cls}" data-p="${q.i}" data-t="${sl[2]}" data-f="${sl[3]}" style="left:${X(sl[0]).toFixed(1)}px;top:${Y(sl[1]).toFixed(1)}px;--P:${P.toFixed(1)}px"><div class="sin">
         <div class="tcs" data-tc="${q.i}"></div>
-        <img class="char" src="${B.portrait(q.char)}" alt="">${roleImg}
-        ${q.alive ? arcHtml(q.life, q.maxLife) : ''}
-        ${q.alive ? `<div class="fan">${fanHtml(q.hand)}<span class="hc">${q.hand}</span></div>` : '<span class="skull">☠</span>'}
-        <div class="nm">${esc(q.name)}</div>
-        ${q.alive && d ? `<div class="dst ${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</div>` : ''}
+        <img class="char${q.alive ? '' : ' tomb'}" src="${q.alive ? B.portrait(q.char) : 'assets/charaktere/grabstein.png'}" alt="">${rimg}
+        ${q.alive ? `<div class="fan">${fanHtml(q.hand)}</div><span class="hc">${q.hand}</span>${arcHtml(q.life, q.maxLife)}` : ''}
+        <div class="lbl"><b>${esc(q.name)}</b>${q.alive && d ? ` <span class="dst ${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>` : ''}</div>
       </div></div>`;
     });
-    // Mitte
-    h += `<div class="center"><div class="pile"><div id="pDeck"></div><span>${S.deck}</span></div><div class="pile"><div id="pDisc">${S.discard ? '' : '<div class="card empty"></div>'}</div><span>Ablage</span></div></div>`;
-    // Meldung oben
+    // Tischmitte: Ziehstapel und Ablage
+    const disc = S.discard && ui.hidden.has(S.discard.id) ? ui.discUnder : S.discard;
+    h += `<div class="center" style="left:${rc.x.toFixed(1)}px;top:${rc.y.toFixed(1)}px;--pcw:${(L.pile * u).toFixed(1)}px"><div class="pile"><div id="pDeck"></div><span class="cnt" title="Karten im Ziehstapel">${S.deck}</span></div><div class="pile"><div id="pDisc">${disc ? '' : '<div class="card empty"></div>'}</div></div></div>`;
+    // Meldung oben (wie der Reiter im Original), antippen = Verlauf
     const last = S.log.length ? S.log[S.log.length - 1] : '';
-    let status = '';
-    if (S.over) status = esc(S.over.text) + (S.over.winners.includes(S.me) ? ' 🏆' : '');
-    else if (req && req.type === 'turn') status = 'Du bist dran!';
-    else if (req && req.type === 'choose') status = 'Du musst reagieren';
-    else if (turnP) status = esc(turnP.name) + ' ist am Zug';
-    h += `<div class="banner ${req && !S.over ? 'mine' : ''}" id="banner"><b>${status}</b><span>${esc(last)}</span></div>`;
-    // Ich: unten, Handkarten links daneben
-    h += `<div class="ts me ${S.me === active ? 'turn big' : (partners.has(S.me) ? 'part' : '')} ${me.alive ? '' : 'dead'}" style="left:${ME_POS.x}%;top:${ME_POS.y}%;--ch:27;--dir:-1"><div class="sin">
-      <img class="char" src="${B.portrait(me.char)}" alt="">
-      <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[S.myRole]}.png" alt=""><span>Rolle</span></button>
-      ${arcHtml(me.life, me.maxLife)}
-      <div class="nm">${esc(me.name)}</div></div></div>`;
-    h += '<div class="mytable" id="mytable"></div>';
-    h += `<div class="handrow" id="handrow"><div class="handin" id="handin"></div></div>`;
-    // Knöpfe rechts unten
+    h += `<div class="banner ${req && !S.over ? 'mine' : ''}" id="banner" style="left:${X(L.ban).toFixed(1)}px;top:${F.t.toFixed(1)}px"><b>${statusText()}</b><span>${esc(last)}</span></div>`;
+    // Ich: Charakter rechts, Handkarten links daneben, ausgelegte Karten darüber (wie im Original)
+    const Pm = L.me[2] * u, mx = X(L.me[0]), my = Y(L.me[1]);
+    h += `<div class="ts me ${S.me === active ? 'turn big' : (partners.has(S.me) ? 'part' : '')} ${me.alive ? '' : 'dead'}" data-t="-1" data-f="-1" style="left:${mx.toFixed(1)}px;top:${my.toFixed(1)}px;--P:${Pm.toFixed(1)}px"><div class="sin">
+      <img class="char${me.alive ? '' : ' tomb'}" src="${me.alive ? B.portrait(me.char) : 'assets/charaktere/grabstein.png'}" alt="">
+      <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
+      ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
+    const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
+    const mth = L.mt * u, mtBottom = hBottom - hh + hh * 0.2;
+    const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2, pilesLeft = rc.x - L.pile * u - u * 1.5;
+    const mtRight = (mtBottom - mth < pilesBottom) ? Math.min(mx - Pm * 0.3, pilesLeft - u) : mx - Pm * 0.3;
+    h += `<div class="mytable" id="mytable" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
+    h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh - u * 2).toFixed(1)}px;height:${(hh + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
+    // Knöpfe unten rechts
     const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
-    h += '<div class="ctl">';
+    h += `<div class="ctl" style="right:${(F.r + u * 1.2).toFixed(1)}px;bottom:${(F.b + u * 1.2).toFixed(1)}px">`;
     if (req && (req.type === 'turn' || req.type === 'choose') && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
-    if (abs.length) h += `<button class="grey" id="abBtn">Fähigkeit</button>`;
+    if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
     if (ui.abOpen && abs.length) h += `<div class="abpanel">${abs.map(m => abilityHtml(m)).join('')}</div>`;
-    if (req && req.type === 'choose') h += renderChoose(req);
-    if (ui.guessFor != null && S.players[ui.guessFor]) {
-      const gi = ui.guessFor, cur = ui.guess[gi];
-      h += `<div class="sheet guesssheet"><div class="guessbox"><h3>${esc(pname(gi))}: Welche Rolle?</h3><div class="gopts">` +
-        ['sheriff', 'deputy', 'outlaw', 'renegade'].map(r => `<button data-g="${r}" class="${cur === r ? 'sel' : ''}"><img src="assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[r]}.png" alt=""><span>${B.ROLE[r]}</span></button>`).join('') +
-        `</div><div class="grow"><button data-g="">Keine Vermutung</button><button data-g="x">Schließen</button></div></div></div>`;
-    }
-    if (ui.sel != null) h += renderSheet();
-    root.innerHTML = h;
+    h += overlays();
+    tbl().innerHTML = h;
 
     // Karten einsetzen
     const pd = document.getElementById('pDeck'); if (pd) pd.appendChild(B.card(null));
-    const pdi = document.getElementById('pDisc'); if (pdi && S.discard) { const e = B.card(S.discard); B.attachBig(e, () => S.discard, () => 'Oberste Karte des Ablagestapels'); pdi.appendChild(e); }
+    const pdi = document.getElementById('pDisc'); if (pdi && disc) { const e = B.card(disc); B.attachBig(e, () => disc, () => 'Oberste Karte des Ablagestapels'); pdi.appendChild(e); }
     opp.forEach(q => {
       const box = root.querySelector(`[data-tc="${q.i}"]`);
-      for (const c of q.table) { const e = B.card(c); B.attachBig(e, () => c, () => `Liegt vor ${q.name}`); box.appendChild(e); }
+      for (const c of q.table) { const e = B.card(c); hideIf(e, c.id); B.attachBig(e, () => c, () => `Liegt vor ${q.name}`); box.appendChild(e); }
     });
     const mt = document.getElementById('mytable');
     for (const c of me.table) {
-      const e = B.card(c);
+      const e = B.card(c); hideIf(e, c.id);
       if (moveFor(c.id)) e.classList.add('playable');
       if (hintCard(c.id)) e.classList.add('hint');
       e.tabIndex = 0; e.onclick = () => { ui.sel = c.id; render(); };
       mt.appendChild(e);
     }
-    const hand = document.getElementById('handin');
-    const hr = document.getElementById('handrow');
-    const n = S.hand.length;
-    const cw = hr.clientHeight * 0.752 * 0.96;          // Kartenbreite aus der Höhe der Handleiste
-    const avail = hr.clientWidth - 12;
-    const ov = n > 1 && n * cw > avail ? Math.min(cw * 0.7, (n * cw - avail) / (n - 1)) : 0;
-    hand.style.setProperty('--ov', ov.toFixed(1) + 'px');
+    const mcw = mth * 0.753, avm = mtRight - hLeft, km = me.table.length;
+    mt.style.setProperty('--mov', (km > 1 ? Math.max(mcw * 0.18, Math.min(mcw * 0.62, (avm - mcw) / (km - 1))) - mcw : 0).toFixed(1) + 'px');
+    const hand = document.getElementById('handin'), hr = document.getElementById('handrow');
+    const k = S.hand.length, cw = hh * 0.753, avail = hRight - hLeft - 8;
+    const step = k > 1 ? Math.max(cw * 0.3, Math.min(cw * 1.04, (avail - cw) / (k - 1))) : cw;
+    hand.style.setProperty('--ov', (cw - step).toFixed(1) + 'px');
     for (const c of S.hand) {
-      const e = B.card(c);
+      const e = B.card(c); hideIf(e, c.id);
       if (moveFor(c.id)) e.classList.add('playable');
       if (hintCard(c.id)) e.classList.add('hint');
       if (ui.sel === c.id) e.classList.add('sel');
       e.tabIndex = 0; e.onclick = () => { ui.sel = c.id; render(); };
       hand.appendChild(e);
     }
-    hr.scrollLeft = ui.handScroll;
-    bind();
-    B.renderAck(S, { onOk: (id) => B.post('/api/ack', { id }).catch(() => {}) });
+    hr.scrollLeft = hr.scrollWidth;
+  }
+  function hideIf(e, id) { if (ui.hidden.has(id)) e.style.visibility = 'hidden'; }
+
+  // ---------- Hochformat: Textversion zum Weiterspielen ----------
+  // erster Satz des Kartentexts ohne Symbole (für die Textversion)
+  function shortDesc(t) {
+    if (!t) return '';
+    const W = { g_bang: 'BANG!', b_bang: 'BANG!', g_missed: 'FEHLSCHUSS!', g_jail: 'Gefängnis', g_barrel: 'Fass' };
+    const x = String(t.beschreibung_de || '').replace(/\[[^\]]*\]/g, '').replace(/\*([a-z_0-9]+)\*/g, (m, g) => W[g] || '')
+      .replace(/\(\s*\)/g, '').replace(/"/g, '').replace(/\s+([.,!])/g, '$1').replace(/\s+/g, ' ').trim();
+    const m = /^(.{12,}?[.!])\s/.exec(x + ' ');
+    const r = m ? m[1] : x;
+    return r.length > 110 ? r.slice(0, 107) + '…' : r;
+  }
+  function lifeTxt(p) { let s = ''; for (let j = 0; j < p.maxLife; j++) s += `<i class="${j < p.life ? 'on' : ''}"></i>`; return `<span class="tl">${s}</span>`; }
+  function renderText() {
+    const me = S.players[S.me], req = S.request, opp = others();
+    const turnP = S.players[S.turn];
+    const active = !S.over && turnP && turnP.alive ? S.turn : -1;
+    const last = S.log.length ? S.log[S.log.length - 1] : '';
+    let h = `<div class="tv"><div class="tvst ${req && !S.over ? 'mine' : ''}" id="banner"><b>${statusText()}</b><span>${esc(last)}</span></div>`;
+    h += '<div class="tvsec">Mitspieler <span class="small">(antippen = Rolle vermuten)</span></div>';
+    for (const q of opp) {
+      const d = S.dist[q.i];
+      const role = q.role ? `<span class="tvrole known">${B.ROLE[q.role]}</span>` : (ui.guess[q.i] ? `<span class="tvrole">${B.ROLE[ui.guess[q.i]]}?</span>` : '<span class="tvrole none">Rolle ?</span>');
+      h += `<div class="tvo ${q.i === active ? 'turn' : ''} ${q.alive ? '' : 'dead'}" data-p="${q.i}"><img class="tvp" src="${q.alive ? B.portrait(q.char) : 'assets/charaktere/grabstein.png'}" alt="">
+        <div class="tvoi"><div><b>${esc(q.name)}</b> <span class="small">${esc(B.charName(q.char))}</span> ${role}</div>
+        <div class="tvrow">${q.alive ? `${lifeTxt(q)} <span>✋ ${q.hand}</span>${d ? ` <span class="${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>` : ''}` : '<span>ausgeschieden</span>'}</div>
+        <div class="tvchips">${q.table.map(c => `<span class="chip" data-big="${c.id}" data-own="${q.i}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts ausgelegt</span>'}</div></div></div>`;
+    }
+    h += `<div class="tvmid">Ziehstapel: <b>${S.deck}</b> · Ablage: ${S.discard ? `<span class="chip" data-big="disc">${esc(B.cname(S.discard))}</span>` : '–'}</div>`;
+    h += `<div class="tvsec">Du: ${esc(me.name)} – ${esc(B.charName(me.char))} <button class="grey tvrb" id="roleBtn">Rolle</button></div>`;
+    h += `<div class="tvme ${S.me === active ? 'turn' : ''}">${lifeTxt(me)} <span class="small">Ausgelegt:</span> ${me.table.map(c => `<span class="chip mine ${moveFor(c.id) ? 'playable' : ''}" data-sel="${c.id}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts</span>'}</div>`;
+    h += `<div class="tvsec">Deine Handkarten (${S.hand.length}) <span class="small">antippen = groß ansehen und spielen</span></div><div class="tvhand">`;
+    for (const c of S.hand) {
+      const t = B.types[c.t];
+      h += `<div class="tvc ${moveFor(c.id) ? 'playable' : ''} ${hintCard(c.id) ? 'hint' : ''}" data-sel="${c.id}"><div class="cardslot" data-card='${JSON.stringify(c)}'></div>
+        <div><b>${esc(B.cname(c))}</b><div class="small">${esc(B.summary(c) || shortDesc(t))}</div></div></div>`;
+    }
+    h += '</div>';
+    const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
+    h += '<div class="tvbtns">';
+    if (req && (req.type === 'turn' || req.type === 'choose') && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
+    if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
+    if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
+    h += '</div>';
+    if (ui.abOpen && abs.length) h += `<div class="tvab">${abs.map(m => abilityHtml(m)).join('')}</div>`;
+    h += `<div class="tvsec">Verlauf</div><div class="tvlog">${S.log.slice(-14).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`;
+    h += overlays();
+    tbl().innerHTML = h;
+    document.querySelectorAll('#board .tvc .cardslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.card))));
+    document.querySelectorAll('#board [data-big]').forEach(e => e.onclick = (ev) => {
+      ev.stopPropagation();
+      const v = e.dataset.big;
+      const c = v === 'disc' ? S.discard : (S.players[+e.dataset.own].table.find(x => x.id === +v));
+      if (c) B.bigShow(c, true, v === 'disc' ? 'Oberste Karte des Ablagestapels' : `Liegt vor ${S.players[+e.dataset.own].name}`);
+    });
+    document.querySelectorAll('#board [data-sel]').forEach(e => e.onclick = () => { ui.sel = +e.dataset.sel; render(); });
+    root.scrollTop = ui.textScroll;
   }
 
+  // ---------- Überlagerungen (beide Ansichten) ----------
+  function overlays() {
+    let h = '';
+    const req = S.request;
+    if (req && req.type === 'choose') h += renderChoose(req);
+    if (ui.guessFor != null && S.players[ui.guessFor]) {
+      const gi = ui.guessFor, cur = ui.guess[gi];
+      h += `<div class="sheet guesssheet"><div class="guessbox"><h3>${esc(pname(gi))}: Welche Rolle?</h3><div class="gopts">` +
+        ['sheriff', 'deputy', 'outlaw', 'renegade'].map(r => `<button data-g="${r}" class="${cur === r ? 'sel' : ''}"><img src="${roleImg(r)}" alt=""><span>${B.ROLE[r]}</span></button>`).join('') +
+        '</div><div class="grow"><button data-g="">Keine Vermutung</button><button data-g="x">Schließen</button></div></div></div>';
+    }
+    if (ui.sel != null) h += renderSheet();
+    return h;
+  }
   function abilityHtml(m) {
     const names = { CHUCK_WENGAM: '1 Lebenspunkt abgeben, 2 Karten ziehen', DOC_HOLYDAY: '2 Karten abwerfen und schießen', JOSE_DELGADO: 'Blaue Karte abwerfen, 2 Karten ziehen',
       SID_KETCHUM: '2 Karten abwerfen für 1 Lebenspunkt', UNCLE_WILL: 'Eine Karte als General Store spielen' };
     if (m.targets.length) return `<div class="ablbl">${names[m.ability]}:</div>${m.targets.map(t => `<button class="${ui.hint && ui.hint.ability === m.ability && ui.hint.target === t ? 'hint' : ''}" data-ab="${m.ability}" data-t="${t}">auf ${esc(pname(t))}</button>`).join('')}`;
     return `<button class="${ui.hint && ui.hint.ability === m.ability ? 'hint' : ''}" data-ab="${m.ability}">${names[m.ability]}</button>`;
   }
-
-  // Große Ansicht einer Karte mit Text und (wenn möglich) Knöpfen
+  // Große Ansicht einer eigenen Karte mit Text und (wenn möglich) Knöpfen – jederzeit, auch während der Züge der Gegner
   function renderSheet() {
     const me = S.players[S.me];
     const c = S.hand.concat(me.table).find(x => x.id === ui.sel);
@@ -214,7 +328,6 @@
       <div class="stxt"><b class="nm">${esc(B.cname(c))}</b>${B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n'))}${sym}${B.summary(c) ? `<div class="bsum">${esc(B.summary(c))}</div>` : ''}${warn}</div>
       <div class="sbtn">${btns}<button class="grey" id="sheetClose">Schließen</button></div></div></div>`;
   }
-
   function renderChoose(req) {
     const counts = req.counts, max = Math.max(...counts);
     let h = `<div class="choose"><div class="cbox"><div class="ctitle">${esc(req.title)}</div><div class="opts">`;
@@ -230,7 +343,6 @@
     h += `${ui.msg ? `<div class="msg">${esc(ui.msg)}</div>` : ''}</div></div>`;
     return h;
   }
-
   function showHint() {
     B.post('/api/hint', {}).then(h => {
       ui.hint = h; render();
@@ -239,7 +351,7 @@
   }
   function showRole() {
     const me = S.players[S.me];
-    B.confirmBox('Deine Rolle: ' + B.ROLE[S.myRole], [`<img src="assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[S.myRole]}.png" style="width:90px;border-radius:8px;display:block;margin:0 auto 8px">${esc(B.GOAL[S.myRole])}${me.target != null ? '<br><b>Dein Ziel: ' + esc(S.players[me.target].name) + '</b>' : ''}`,
+    B.confirmBox('Deine Rolle: ' + B.ROLE[S.myRole], [`<img src="${roleImg(S.myRole)}" style="width:90px;border-radius:8px;display:block;margin:0 auto 8px">${esc(B.GOAL[S.myRole])}${me.target != null ? '<br><b>Dein Ziel: ' + esc(S.players[me.target].name) + '</b>' : ''}`,
       `<span class="small">${S.easy ? 'Einfacher Modus: keine Fähigkeiten.' : esc(B.chars[me.char].name_de) + ': ' + B.desc(B.chars[me.char].beschreibung_de)}</span>`], 'Verbergen', null);
   }
   function showLog() {
@@ -248,11 +360,11 @@
 
   function bind() {
     const q = (id) => document.getElementById(id);
-    document.querySelectorAll('.cardslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.card))));
+    document.querySelectorAll('#board .opt .cardslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.card))));
     const dc = q('sheetCard'); if (dc) { const c = S.hand.concat(S.players[S.me].table).find(x => x.id === ui.sel); if (c) dc.appendChild(B.card(c)); }
     if (q('roleBtn')) q('roleBtn').onclick = showRole;
-    document.querySelectorAll('.ts.opp').forEach(e => e.onclick = () => { const i = +e.dataset.p; if (S.players[i] && !S.players[i].role) { ui.guessFor = i; render(); } });
-    document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#board .ts.opp, #board .tvo').forEach(e => e.onclick = () => { const i = +e.dataset.p; if (S.players[i] && !S.players[i].role) { ui.guessFor = i; render(); } });
+    document.querySelectorAll('#board [data-g]').forEach(b => b.onclick = () => {
       const g = b.dataset.g, i = ui.guessFor;
       if (g === 'x') { ui.guessFor = null; render(); return; }
       if (g === '') delete ui.guess[i]; else ui.guess[i] = g;
@@ -264,7 +376,7 @@
     if (q('endBtn')) q('endBtn').onclick = () => { ui.sel = null; answer({ act: 'end' }); };
     if (q('sheetClose')) q('sheetClose').onclick = () => { ui.sel = null; render(); };
     const sh = q('sheet'); if (sh) sh.onclick = (e) => { if (e.target === sh) { ui.sel = null; render(); } };
-    document.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => {
+    document.querySelectorAll('#board [data-opt]').forEach(o => o.onclick = () => {
       const id = o.dataset.opt; const max = Math.max(...S.request.counts);
       if (ui.picks.includes(id)) ui.picks = ui.picks.filter(x => x !== id);
       else { if (max === 1) ui.picks = [id]; else if (ui.picks.length < max) ui.picks.push(id); }
@@ -272,7 +384,7 @@
     });
     if (q('okBtn')) q('okBtn').onclick = () => answer({ pick: ui.picks });
     if (q('none')) q('none').onclick = () => answer({ pick: [] });
-    document.querySelectorAll('[data-play]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('#board [data-play]').forEach(b => b.onclick = async () => {
       const id = +b.dataset.play; const m = moveFor(id);
       const ans = { act: m.act, card: id }; if (b.dataset.t != null) ans.target = +b.dataset.t;
       if (m.replaces) {
@@ -282,33 +394,236 @@
       }
       ui.sel = null; answer(ans);
     });
-    document.querySelectorAll('[data-discard]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('#board [data-discard]').forEach(b => b.onclick = async () => {
       const id = +b.dataset.discard; const c = S.hand.find(x => x.id === id);
       const ok = await B.confirmBox('Karte abwerfen?', [`<b>${esc(c ? B.cname(c) : '')}</b> wird abgeworfen.`], 'Ja, abwerfen', 'Abbrechen');
       if (!ok) return;
       ui.sel = null; answer({ act: 'discard', card: id });
     });
-    document.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#board [data-ab]').forEach(b => b.onclick = () => {
       const ans = { act: 'ability', ability: b.dataset.ab }; if (b.dataset.t != null) ans.target = +b.dataset.t;
       answer(ans);
     });
   }
 
-  B.langHooks.push(() => render());
-  window.addEventListener('resize', () => { if (S && root.style.display !== 'none') render(); });
-  function scanFx(s) {
+  function isText() { return root.clientWidth < root.clientHeight * 1.1; }
+  function render() {
+    if (!S || S.kind !== 'game' || S.me == null) return;
+    if (ui.text) ui.textScroll = root.scrollTop;
+    const req = S.request;
+    if (req && req.id !== ui.reqId) { ui.reqId = req.id; ui.picks = []; ui.hint = null; ui.msg = ''; ui.abOpen = false; if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
+    if (!req) { ui.reqId = null; ui.abOpen = false; }
+    ui.text = isText();
+    root.classList.toggle('textmode', ui.text);
+    if (ui.text) renderText(); else renderTable();
+    bind();
+    B.renderAck(S, { onOk: (id) => B.post('/api/ack', { id }).catch(() => {}) });
+  }
+
+  // ---------- Animationen ----------
+  function sp() { return SPEED_F[S && S.speed != null ? S.speed : 2] || 1; }
+  function tFly() { return Math.round(Math.max(160, Math.min(450, 380 * sp()))); }
+  function tHold() { return Math.round(Math.max(450, 1150 * sp())); }
+  function ctr(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function TR(x, y, s) { return `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`; }
+  function rect(e) { if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; }
+  function moveTo(el, t, dur, op) {
+    const cs = getComputedStyle(el);
+    const from = { transform: cs.transform && cs.transform !== 'none' ? cs.transform : t, opacity: +cs.opacity };
+    const to = { transform: t, opacity: op == null ? 1 : op };
+    el.style.transform = t; el.style.opacity = String(to.opacity);
+    if (!el.animate) return Promise.resolve();
+    const a = el.animate([from, to], { duration: dur, easing: 'cubic-bezier(.25,.8,.3,1)' });
+    return a.finished.then(() => {}, () => {});
+  }
+  // Positionen vor dem Neuzeichnen: Karten (nach Id), Plätze (Fächer/Charakter), Stapel
+  function snapshot() {
+    const o = { cards: {}, seats: {}, deck: null, disc: null };
+    if (ui.text || !tb || !tb.firstChild) return o;
+    root.querySelectorAll('.card[data-id]').forEach(e => { const r = rect(e); if (r) o.cards[e.dataset.id] = r; });
+    root.querySelectorAll('.ts[data-p]').forEach(e => { o.seats[e.dataset.p] = rect(e.querySelector('.fan')) || rect(e.querySelector('.char')); });
+    const m = root.querySelector('.ts.me .char'); if (m && S) o.seats[S.me] = rect(m);
+    o.deck = rect(root.querySelector('#pDeck .card')); o.disc = rect(root.querySelector('#pDisc .card'));
+    return o;
+  }
+  function seatRect(i) {
+    if (i === S.me) return rect(root.querySelector('.ts.me .char')) || rect(root.querySelector('#handrow'));
+    const e = root.querySelector(`.ts[data-p="${i}"]`); if (!e) return null;
+    return rect(e.querySelector('.fan')) || rect(e.querySelector('.char'));
+  }
+  // Karten in der Tischmitte: waagerecht über dem Ziehstapel, senkrecht in der Mitte des Tisches (wie im Original 46 %)
+  function stageGeo() {
+    const F = frame(), r = rect(root.querySelector('.ring'));
+    return { x: r ? r.left + r.width / 2 : F.W / 2, y: F.y + F.h * 0.46, cw: F.u * 29 };
+  }
+  const stage = [];
+  function stageAdd(card, src, who, to, fromSeat, sweep) {
+    const g = stageGeo();
+    const w = document.createElement('div'); w.className = 'stagecard';
+    const c = B.card(card); c.style.setProperty('--cw', g.cw.toFixed(1) + 'px'); w.appendChild(c);
+    if (who) { const s = document.createElement('div'); s.className = 'who'; s.textContent = who; w.appendChild(s); }
+    fxl.appendChild(w);
+    const p0 = src ? ctr(src) : { x: g.x, y: g.y }, s0 = src && !fromSeat ? Math.max(0.12, src.width / g.cw) : 0.3;
+    w.style.transform = TR(p0.x, p0.y, s0);
+    const it = { el: w, id: card ? card.id : null, to, timer: 0, sweep: !!sweep };
+    stage.push(it);
+    layoutStage(tFly());
+    // alle Karten in der Mitte gehen gemeinsam weg (z. B. BANG! und die Antwort FEHLSCHUSS!)
+    const wait = tFly() + tHold();
+    for (const x of stage) { clearTimeout(x.timer); if (!x.sweep) x.timer = setTimeout(() => stageOut(x), wait); }
+    return it;
+  }
+  function layoutStage(dur) {
+    const g = stageGeo(), list = stage.filter(x => !x.visiting), n = list.length; if (!n) return;
+    const s = n <= 2 ? 1 : Math.max(0.42, 2.1 / n), step = g.cw * s * 1.1;
+    list.forEach((it, k) => moveTo(it.el, TR(g.x + (k - (n - 1) / 2) * step, g.y, s), dur));
+  }
+  // Ziel einer Karte aus der Mitte: wo sie jetzt liegt (Tisch, eigene Hand, Ablage) oder beim Spieler, der sie auf die Hand bekommt
+  function destOf(id, to) {
+    const disc = () => rect(root.querySelector('#pDisc .card')) || rect(root.querySelector('#pDisc'));
+    if (id != null) {
+      if (S.discard && S.discard.id === id) return { r: disc() };
+      const r = rect(root.querySelector(`.ts .card[data-id="${id}"], #mytable .card[data-id="${id}"], #handin .card[data-id="${id}"]`)); if (r) return { r };
+    }
+    if (to != null) { const r = seatRect(to); if (r) return { r, small: true }; }
+    return { r: disc() };
+  }
+  function whereIs(id) {
+    if (S.hand.some(c => c.id === id)) return 'hand';
+    for (const p of S.players) if (p.table.some(c => c.id === id)) return 'table';
+    if (S.discard && S.discard.id === id) return 'disc';
+    return 'gone';
+  }
+  function stageOut(it) {
+    const k = stage.indexOf(it); if (k < 0) return;
+    stage.splice(k, 1); clearTimeout(it.timer);
+    const g = stageGeo(), d = destOf(it.id, it.to);
+    const p = d.r ? ctr(d.r) : { x: g.x, y: g.y }, s = d.r ? Math.max(0.1, (d.small ? d.r.width * 0.45 : d.r.width) / g.cw) : 0.2;
+    moveTo(it.el, TR(p.x, p.y, s), tFly(), d.r ? 1 : 0).then(() => { it.el.remove(); unhide(it.id); });
+    if (stage.length) layoutStage(tFly());
+  }
+  function unhide(id) {
+    if (id == null || !ui.hidden.delete(id)) return;
+    if (S && S.discard && S.discard.id === id && !ui.text) { render(); return; }
+    const e = root.querySelector(`.card[data-id="${id}"]`); if (e) e.style.visibility = '';
+  }
+  function flyCard(card, from, to, delay, face, tw) {
+    if (!from || !to) { if (face && card) unhide(card.id); return; }
+    tw = tw || to.width;
+    const w = document.createElement('div'); w.className = 'stagecard fly';
+    const c = B.card(face ? card : null); c.style.setProperty('--cw', tw.toFixed(1) + 'px'); w.appendChild(c);
+    const p0 = ctr(from), p1 = ctr(to);
+    w.style.transform = TR(p0.x, p0.y, Math.max(0.3, from.width / tw)); w.style.opacity = '0';
+    fxl.appendChild(w);
+    setTimeout(() => { moveTo(w, TR(p1.x, p1.y, 1), Math.round(tFly() * 1.3), 1).then(() => { w.remove(); if (face && card) unhide(card.id); }); }, delay);
+  }
+  function bubble(i, txt, cls) {
+    const r = seatRect(i); if (!r) return;
+    const b = document.createElement('div'); b.className = 'bubble ' + cls; b.textContent = txt;
+    const p = ctr(r); b.style.left = p.x + 'px'; b.style.top = (p.y - r.height * 0.2) + 'px';
+    fxl.appendChild(b); setTimeout(() => b.remove(), 1700);
+  }
+  function clearFx() { for (const it of stage) clearTimeout(it.timer); stage.length = 0; fxl.innerHTML = ''; }
+
+  // Karte für alle (Gatling, Indianer!, Saloon, Schlägerei): wandert von Charakter zu Charakter, wackelt, dann kommt die Wirkung
+  let sweepAt = 0;
+  function visitStep() { return tFly() + Math.round(Math.max(260, 420 * sp())); }
+  function doVisit(v) {
+    if (!S || ui.text) return;
+    const it = stage.find(x => x.id === v.card.id); if (!it) return;
+    const r = seatRect(v.to); if (!r) return;
+    const g = stageGeo(), p = ctr(r);
+    it.visiting = true; it.visitAt = v.to;
+    moveTo(it.el, TR(p.x, p.y - r.height * 0.05, 0.5), tFly()).then(() => {
+      const c = it.el.firstChild;
+      if (c && c.animate) c.animate([{ rotate: '0deg' }, { rotate: '-11deg' }, { rotate: '9deg' }, { rotate: '-6deg' }, { rotate: '3deg' }, { rotate: '0deg' }], { duration: Math.round(Math.max(260, 420 * sp())), easing: 'ease-in-out' });
+    });
+  }
+  function endSweep(cardId) {
+    const wait = Math.max(0, sweepAt - Date.now()) + tHold();
+    for (const x of stage) if (x.sweep && (cardId == null || x.id === cardId)) { x.sweep = false; x.visiting = false; clearTimeout(x.timer); x.timer = setTimeout(() => stageOut(x), wait); }
+    layoutStage(tFly());
+  }
+
+  // Neuer Zustand: Ereignisse auswerten, neu zeichnen, dann Animationen starten
+  function onState(s) {
+    const prev = S;
     const fx = s.fx || [];
     const top = fx.length ? fx[fx.length - 1].seq : 0;
-    if (ui.fxSeq < 0) { ui.fxSeq = top; return; }                      // alte Ereignisse beim Start nicht beachten
-    for (const f of fx) {
-      if (f.seq <= ui.fxSeq) continue;
-      if (f.from != null && f.to != null && f.from !== f.to) {
+    if (!prev || prev.kind !== 'game' || s.kind !== 'game' || ui.fxSeq < 0) { S = s; ui.fxSeq = top; clearFx(); ui.hidden.clear(); if (root.style.display !== 'none') render(); return; }
+    const evs = fx.filter(f => f.seq > ui.fxSeq);
+    ui.fxSeq = top;
+    for (const f of evs) {
+      if (f.kind !== 'visit' && f.from != null && f.to != null && f.from !== f.to) {
         ui.act = { from: f.from, to: f.to, t: Date.now() };
         clearTimeout(ui.actTimer); ui.actTimer = setTimeout(() => { if (S) render(); }, 3100);
       }
     }
-    ui.fxSeq = top;
+    const animate = root.style.display !== 'none' && !ui.text && !isText() && !document.hidden;
+    const snap = animate ? snapshot() : null;
+    S = s;
+    if (!animate) { if (root.style.display !== 'none') render(); return; }
+    if (S.discard && (!prev.discard || prev.discard.id !== S.discard.id)) ui.discUnder = prev.discard;
+    // Karten, die in der Mitte gezeigt werden, und neu gezogene eigene Karten erst nach der Animation einblenden
+    const shows = [], received = new Set();
+    const hideIfShown = (id) => { if (whereIs(id) !== 'gone') ui.hidden.add(id); };
+    for (const f of evs) {
+      if (f.card && f.from != null && (f.kind === 'attack' || f.kind === 'card' || f.kind === 'missed')) {
+        // landet die Karte auf der Hand eines Gegners (z. B. Panik!), fliegt sie danach zu ihm, sonst dorthin, wo sie jetzt liegt (Tisch, Ablage)
+        const w = whereIs(f.card.id);
+        // Antwort (Fehlschuss, Ablegen bei Indianer/Duell, Folge von Panik/Cat Balou) bleibt bei der ausgespielten Karte, sonst neue Gruppe
+        const resp = f.kind === 'missed' || / legt .* ab\.$/.test(f.text || '') || / nimmt /.test(f.text || '') || / muss .* abwerfen/.test(f.text || '');
+        shows.push({ card: f.card, from: f.from, resp, sweep: !!f.sweep, to: w === 'gone' && f.to != null && f.to !== f.from ? f.to : null }); hideIfShown(f.card.id);
+      } else if (f.card && f.from == null && f.to != null && f.kind === 'card') { shows.push({ card: f.card, from: null, to: f.to, pick: true }); hideIfShown(f.card.id); }
+      else if (f.kind === 'reveal' && f.cards) { f.cards.forEach((c, k) => { shows.push({ card: c, reveal: true, resp: k > 0 || !/General Store/.test(f.text || ''), to: null }); hideIfShown(c.id); }); }
+      else if (!f.card && f.from != null && f.to != null && f.from !== f.to && f.kind === 'card') shows.push({ back: true, from: f.from, to: f.to });
+      if (f.kind !== 'visit' && f.to != null && f.from != null && f.from !== f.to) received.add(f.to);
+    }
+    const visits = evs.filter(f => f.kind === 'visit' && f.card), vstart = {};
+    { const base = Math.max(Date.now(), sweepAt) - Date.now() + 80, st = visitStep();
+      visits.forEach((v, k) => { const t = base + k * st; vstart[v.to] = t + tFly(); setTimeout(() => doVisit(v), t); sweepAt = Date.now() + t + st; }); }
+    const ends = evs.filter(f => f.kind === 'visitend');
+    if (ends.length) setTimeout(() => ends.forEach(f => endSweep(f.card ? f.card.id : null)), 20);
+    const vd = (seat) => vstart[seat] || 0;
+    const oldIds = new Set((prev.hand || []).map(c => c.id));
+    const drawnMine = S.hand.filter(c => !oldIds.has(c.id) && !ui.hidden.has(c.id));
+    for (const c of drawnMine) ui.hidden.add(c.id);
+    render();
+    // Ausgespielte Karten groß in die Tischmitte, Antworten daneben
+    const fcw = frame().u * (LAY[S.players.length - 1] || LAY[7]).P * 0.34;
+    for (const sh of shows) {
+      if (sh.back) { flyCard(null, snap.seats[sh.from] || seatRect(sh.from), seatRect(sh.to), 0, false, fcw); continue; }   // verdeckte Handkarte wechselt
+      if (sh.pick) {                                            // General Store: Karte aus der Mitte zum Spieler
+        const it = stage.find(x => x.id === sh.card.id);
+        if (it) { it.to = whereIs(sh.card.id) === 'gone' ? sh.to : null; stageOut(it); } else { unhide(sh.card.id); flyCard(sh.card, stageRect(), seatRect(sh.to), 0, false, fcw); }
+        continue;
+      }
+      if (!sh.resp) for (const it of stage.slice()) stageOut(it);     // neue Aktion: vorige Karten gehen weg
+      const known = sh.reveal ? snap.deck : snap.cards[sh.card.id];
+      const src = known || snap.seats[sh.from] || seatRect(sh.from);
+      const who = sh.reveal ? 'Aufgedeckt' : (S.players[sh.from] ? S.players[sh.from].name : '');
+      if (sh.resp && vd(sh.from)) { const sc = sh; setTimeout(() => { if (S) stageAdd(sc.card, src, who, sc.to, !known); }, vd(sh.from)); continue; }
+      stageAdd(sh.card, src, who, sh.to, !known, sh.sweep);
+    }
+    // Ziehen: Karten fliegen vom Ziehstapel zur Hand
+    const deckR = rect(root.querySelector('#pDeck .card')) || snap.deck;
+    drawnMine.forEach((c, k) => { const e = root.querySelector(`#handin .card[data-id="${c.id}"]`); flyCard(c, deckR, rect(e), k * 140, true); });
+    for (const q of S.players) {
+      if (q.i === S.me) continue;
+      const p0 = prev.players[q.i]; if (!p0) continue;
+      const dh = q.hand - p0.hand;
+      if (dh > 0 && !received.has(q.i)) for (let k = 0; k < Math.min(dh, 4); k++) flyCard(null, deckR, seatRect(q.i), k * 140, false, fcw);
+      if (q.life !== p0.life && q.alive) { const d = q.life - p0.life, qi = q.i; setTimeout(() => bubble(qi, (d > 0 ? '+' : '−') + Math.abs(d) + ' ❤', d > 0 ? 'plus' : 'minus'), vd(qi) + 120); }
+    }
+    const m0 = prev.players[S.me], m1 = S.players[S.me];
+    if (m0 && m1.life !== m0.life && m1.alive) { const d = m1.life - m0.life; setTimeout(() => bubble(S.me, (d > 0 ? '+' : '−') + Math.abs(d) + ' ❤', d > 0 ? 'plus' : 'minus'), vd(S.me) + 120); }
   }
-  B.ready.then(() => B.listen('', (s) => { S = s; scanFx(s); if (root.style.display !== 'none') render(); }));
-  window.BangBoard = { render, reset() { clearTimeout(ui.actTimer); ui = { guess: {}, guessFor: null, sel: null, reqId: null, picks: [], hint: null, msg: '', abOpen: false, handScroll: 0, fxSeq: -1, act: null }; root.innerHTML = ''; } };
+  function stageRect() { const g = stageGeo(); return { left: g.x - g.cw / 2, top: g.y - g.cw * 0.66, width: g.cw, height: g.cw * 1.33 }; }
+
+  B.langHooks.push(() => render());
+  let rsz = 0;
+  window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S && root.style.display !== 'none') { clearFx(); ui.hidden.clear(); render(); } }, 120); });
+  root.addEventListener('scroll', () => { if (ui.text) ui.textScroll = root.scrollTop; }, { passive: true });
+  B.ready.then(() => B.listen('', onState));
+  window.BangBoard = { render, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
 })();
