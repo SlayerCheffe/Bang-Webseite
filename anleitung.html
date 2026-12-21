@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BANG! – Anleitung für Neulinge</title>
+<link rel="icon" type="image/svg+xml" href="icons/bang.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<style>
+  .guide h2 { color: #ffe17a; margin: 26px 0 8px; font-size: 26px; border-bottom: 2px solid #ffe17a55; padding-bottom: 4px; }
+  .guide p, .guide li { font-size: 18px; line-height: 1.45; }
+  .guide ul, .guide ol { padding-left: 24px; margin: 6px 0; }
+  .guide .rolebox { display: flex; gap: 14px; align-items: center; background: #0007; border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+  .guide .rolebox img { height: 90px; width: auto; flex: none; border-radius: 8px; }
+  .guide .ex { display: flex; gap: 16px; align-items: flex-start; background: #0007; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .guide .ex .card { --cw: 96px; }
+  .guide .ex .t { flex: 1; min-width: 0; }
+  .guide .ex .t b.nm { font-size: 20px; color: #ffe17a; }
+  .guide .ex .bsp { margin-top: 6px; padding: 6px 10px; background: #1d3b22cc; border-left: 4px solid #5cb85c; border-radius: 6px; font-size: 17px; }
+  .guide table { border-collapse: collapse; margin: 8px 0; background: #0007; border-radius: 10px; overflow: hidden; }
+  .guide td, .guide th { padding: 6px 12px; border-bottom: 1px solid #fff2; text-align: center; font-size: 17px; }
+  .guide .col { display: inline-block; padding: 1px 10px; border-radius: 6px; font-weight: 700; color: #fff; }
+  .guide .col.braun { background: #8a5a2b; } .guide .col.blau { background: #2c6ea8; } .guide .col.gruen { background: #3f8f3f; }
+  .guide .hint { background: #ffe17a22; border-left: 4px solid #ffe17a; padding: 6px 10px; border-radius: 6px; margin: 8px 0; }
+  @media (max-width: 600px) { .guide .ex { flex-direction: column; align-items: center; } .guide .ex .card { --cw: 120px; } .guide .rolebox img { height: 70px; } }
+</style>
+</head>
+<body class="page">
+<div class="pagewrap guide">
+  <div class="pagehead"><a class="backlink" href="index.html" data-back-link>← Zurück</a><h1 class="bang">Anleitung für Neulinge</h1></div>
+
+  <h2>1. Worum geht es?</h2>
+  <p>BANG! spielt im Wilden Westen. Jeder bekommt <b>geheim</b> eine Rolle und einen Charakter. Du gewinnst nicht allein, sondern mit deinem Team – aber wer in deinem Team ist, weißt du am Anfang nur von dir selbst. Nur der <b>Sheriff</b> zeigt seine Rolle offen.</p>
+  <div id="roles"></div>
+  <p>Wer alle Lebenspunkte verliert, scheidet aus und deckt seine Rolle auf.</p>
+  <div class="hint">Wie viele Rollen es gibt, hängt von der Spielerzahl ab:
+    <table id="roletable"></table></div>
+
+  <h2>2. Dein Zug in drei Schritten</h2>
+  <ol>
+    <li><b>Karten ziehen:</b> Du ziehst 2 Karten vom Nachziehstapel.</li>
+    <li><b>Karten ausspielen:</b> Du darfst beliebig viele Handkarten ausspielen, aber nur <b>ein BANG!</b> pro Zug. Am Handy oder Tablet tippst du eine Karte an und dann auf „Ausspielen“, am PC klickst du sie an.</li>
+    <li><b>Zug beenden:</b> Du tippst auf „Zug beenden“. Hast du dann mehr Handkarten als Lebenspunkte, musst du so viele abwerfen, bis es passt.</li>
+  </ol>
+  <p>Wirst du angegriffen, fragt dich das Spiel, ob du reagieren willst, zum Beispiel mit einem FEHLSCHUSS!.</p>
+  <div class="hint">Zu Beginn deines Zuges wird zuerst geprüft, ob du Dynamit oder ein Gefängnis vor dir liegen hast (siehe Beispiele unten).</div>
+
+  <h2>3. Lebenspunkte und Hilfe</h2>
+  <p>Die Kugeln neben deinem Namen sind deine <b>Lebenspunkte</b>. Du startest mit so vielen Handkarten, wie du Lebenspunkte hast. Der Sheriff hat einen Lebenspunkt mehr. Verlierst du den letzten, bist du ausgeschaltet, außer du hast ein <b>BIER</b> auf der Hand: Das rettet dich „im Notfall“.</p>
+  <p>Mit dem <b>Glühbirnen-Symbol 💡</b> im Spiel bekommst du auf Wunsch einen Tipp, welche Karte gerade sinnvoll ist, mit einer Erklärung. Der Tipp erscheint nur, wenn du darauf tippst.</p>
+
+  <h2>4. Abstand und Reichweite</h2>
+  <p>Jeder sitzt im Kreis. Mit einer normalen Waffe erreichst du nur den <b>direkten Nachbarn</b> (Abstand 1). Der Abstand zu jemandem ist die Zahl der Plätze zwischen euch auf dem kürzeren Weg. Bei einer Waffe oder einem Fernrohr wird deine <b>Reichweite</b> größer, mit einem Mustang bist du für die anderen weiter weg. Im Spiel steht bei jedem Mitspieler der Abstand und ob er „in Reichweite“ ist.</p>
+  <table>
+    <tr><th>Karte</th><th>Wirkung auf die Reichweite / den Abstand</th></tr>
+    <tr><td>Waffen (blau)</td><td>deine Reichweite wird 2 bis 5 statt 1; nur eine Waffe darf vor dir liegen</td></tr>
+    <tr><td>Fernrohr, Fernglas</td><td>Abstand zu anderen wird für dich um 1 kleiner</td></tr>
+    <tr><td>Mustang, Versteck</td><td>Abstand der anderen zu dir wird um 1 größer</td></tr>
+  </table>
+
+  <h2>5. Die Kartenfarben</h2>
+  <ul>
+    <li><span class="col braun">Braun</span> Wird ausgespielt, wirkt einmal und kommt auf den Ablagestapel.</li>
+    <li><span class="col blau">Blau</span> Bleibt vor dir liegen und wirkt dauerhaft (Waffen, Fass, Mustang, Fernrohr, Gefängnis, Dynamit).</li>
+    <li><span class="col gruen">Grün</span> Nur mit der Erweiterung Dodge City. Liegt vor dir und wird <b>erst ab der nächsten Runde</b> benutzt, einmal und dann abgeworfen.</li>
+  </ul>
+  <div class="hint">Karten mit einem Symbol (Glück, Dynamit, Tipi) werden bei Fass, Gefängnis, Dynamit und einigen Charakteren wichtig: Es wird eine Karte gezogen und das Symbol entscheidet.</div>
+
+  <h2>6. Beispiele: Was bewirkt welche Karte?</h2>
+  <p>Unter jedem Kartenbild steht der Text aus dem Spiel und ein Beispiel.</p>
+  <div id="examples"></div>
+
+  <h2>7. Tipps für den Anfang</h2>
+  <ul>
+    <li>Als <b>Sheriff</b> bist du Ziel aller Outlaws. Nutze Karten, die dich schützen.</li>
+    <li>Als <b>Outlaw</b> musst du den Sheriff ausschalten, aber schieße nicht auf andere Outlaws, wenn du sie erkennst.</li>
+    <li>Wer den Sheriff beschützt und wer ihn jagt, erkennst du an dem, was die anderen tun. Beobachte den Verlauf.</li>
+    <li>Behalte einen FEHLSCHUSS! oder ein BIER für schlechte Momente.</li>
+    <li>Die Großansicht einer Karte öffnest du, indem du sie antippst (am Handy) oder mit der Maus darüber fährst.</li>
+  </ul>
+</div>
+<script src="common.js"></script>
+<script src="ui.js"></script>
+<script>
+const EX = [
+  ['BANG!', 'BANG', 'Du hast einen Schofield (Reichweite 2) und links von dir sitzt jemand im Abstand 2. Du spielst BANG! auf ihn. Er verliert einen Lebenspunkt, wenn er keinen FEHLSCHUSS! ausspielt.'],
+  ['FEHLSCHUSS!', 'MISSED', 'Jemand spielt BANG! auf dich. Du spielst FEHLSCHUSS! und verlierst nichts.'],
+  ['BIER', 'BEER', 'Du hast 2 von 4 Lebenspunkten. Du spielst BIER und hast wieder 3.'],
+  ['Panik!', 'PANIC', 'Dein direkter Nachbar (Abstand 1) hat Karten auf der Hand und vor sich. Mit Panik! wählst du eine seiner ausliegenden Karten oder eine zufällige Handkarte und nimmst sie dir.'],
+  ['Cat Balou', 'CAT_BALOU', 'Du spielst Cat Balou auf jemanden, der ein Fass vor sich hat. Du wählst das Fass (oder eine zufällige Handkarte), die Karte wird abgeworfen. Die Reichweite spielt keine Rolle.'],
+  ['Duell', 'DUEL', 'Du forderst jemanden heraus. Abwechselnd werft ihr BANG! ab, der Herausgeforderte beginnt. Wer als Erster aufgibt oder kein BANG! hat, verliert einen Lebenspunkt.'],
+  ['Indianer', 'INDIANS', 'Du spielst Indianer. Alle anderen müssen ein BANG! abwerfen, sonst verlieren sie einen Lebenspunkt.'],
+  ['Gatling', 'GATLING', 'Du spielst Gatling. Es wirkt wie ein BANG! auf alle anderen, ohne Rücksicht auf Reichweite.'],
+  ['Postkutsche', 'STAGECOACH', 'Du hast kaum Karten auf der Hand. Du spielst Postkutsche und ziehst 2 neue.'],
+  ['Gefängnis', 'JAIL', 'Du legst ein Gefängnis vor einen Gegner, aber nicht vor den Sheriff. Bei seinem nächsten Zug zieht er eine Karte: Glück-Symbol = frei, sonst setzt er aus.'],
+  ['Dynamit', 'DYNAMITE', 'Du legst Dynamit vor dich. Zu Beginn deines nächsten Zuges ziehst du eine Karte: Dynamit-Symbol = 3 Schaden für dich, sonst geht das Dynamit zum nächsten Spieler.'],
+  ['Fass', 'BARREL', 'Du wirst beschossen. Mit einem Fass ziehst du erst eine Karte: Glück-Symbol = wie ein Fehlschuss, sonst darfst du noch einen FEHLSCHUSS! ausspielen.'],
+  ['Mustang', 'MUSTANG', 'Du legst Mustang vor dich. Für alle anderen ist der Abstand zu dir um 1 größer.'],
+  ['Fernrohr', 'SCOPE', 'Du legst Fernrohr vor dich. Für dich ist der Abstand zu allen um 1 kleiner, also erreichst du mit deiner Waffe weiter.'],
+  ['Schofield', 'SCHOFIELD', 'Du legst Schofield vor dich. Deine Reichweite ist jetzt 2. Eine neue Waffe ersetzt die alte, das Spiel fragt vorher nach.'],
+  ['Volcanic', 'VOLCANIC', 'Du legst Volcanic vor dich. Du darfst jetzt beliebig viele BANG! pro Zug spielen, aber nur auf Reichweite 1.'],
+];
+B.ready.then(() => {
+  const byKey = {}; for (const id in B.types) byKey[B.types[id].schluessel] = B.types[id];
+  const wrap = document.getElementById('examples');
+  for (const [nm, key, bsp] of EX) {
+    const t = byKey[key]; if (!t) continue;
+    const c = { t: t.id, id: 0 };
+    const row = el('div', 'ex');
+    row.appendChild(B.card(c));
+    const txt = el('div', 't', `<b class="nm">${esc(t.name_de)}</b><div>${B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n'))}</div><div class="bsp"><b>Beispiel:</b> ${esc(bsp)}</div>`);
+    row.appendChild(txt);
+    wrap.appendChild(row);
+  }
+  const roles = [['sheriff', 'sceriffo', 'Sheriff'], ['deputy', 'vice', 'Hilfssheriff'], ['outlaw', 'fuorilegge', 'Outlaw'], ['renegade', 'rinnegato', 'Kopfgeldjäger']];
+  const rw = document.getElementById('roles');
+  for (const [k, img, nm] of roles) rw.appendChild(el('div', 'rolebox', `<img src="assets/grafik/_encyclopedia_neutro_${img}.png" alt=""><div><b style="font-size:20px">${nm}</b><br>${esc(B.GOAL[k])}</div>`));
+  // Rollenverteilung (wie im Spiel: engine.js rolesFor)
+  const rows = [[3, '1 Hilfssheriff, 1 Kopfgeldjäger, 1 Outlaw (ohne Sheriff)'], [4, 'Sheriff, Kopfgeldjäger, 2 Outlaws'], [5, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 2 Outlaws'], [6, 'Sheriff, Hilfssheriff, Kopfgeldjäger, 3 Outlaws'],
+    [7, 'Sheriff, 2 Hilfssheriffs, Kopfgeldjäger, 3 Outlaws'], [8, 'Sheriff, 2 Hilfssheriffs, 2 Kopfgeldjäger, 3 Outlaws']];
+  document.getElementById('roletable').innerHTML = '<tr><th>Spieler</th><th>Rollen</th></tr>' + rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>

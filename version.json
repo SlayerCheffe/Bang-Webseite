@@ -1,0 +1,99 @@
+{
+  "version": "1.1",
+  "historie": [
+    {
+      "version": "1.1",
+      "datum": "21.12.2026",
+      "aenderungen": [
+        "Versionshistorie neu gegliedert: alle Stände vor 1.0 als Unterversionen 0.1 bis 0.9, jede Version als Spiegelstriche",
+        "Favicon: goldener Sheriff-Stern mit Einschussloch (Browser-Tab, Lesezeichen, Home-Bildschirm)",
+        "Anleitung für Neulinge als eigene Seite: Rollen, Zugablauf, Abstand und Reichweite, Kartenfarben und 16 Beispielkarten mit Kartentext; erreichbar von der Startseite, vom Handy und im Spielmenü",
+        "Tipp-Symbol 💡 (nur auf Klick): zeigt die empfohlene Karte oder Auswahl hervorgehoben und erklärt den Grund verständlich, auch beim Reagieren (Fehlschuss, Duell, Indianer, Abwerfen); beruht auf der Logik der Computergegner und führt nichts selbst aus",
+        "Einzelspieler-Webseite: BANG! läuft komplett im Browser gegen Computergegner (für Safari), mit demselben Spielcode wie der Server; Bauskript werkzeuge/webseite_bauen.js erzeugt den Ordner für GitHub Pages; Einstellungen nur im Browser gespeichert",
+        "Neue Tests: test/hint_test.js (Tipps) und test/web_test.py (Webseite)"
+      ]
+    },
+    {
+      "version": "1.0",
+      "datum": "20.12.2026",
+      "aenderungen": [
+        "Geschwindigkeit: Schieberegler mit 5 Stufen (sehr langsam bis sehr schnell), jederzeit änderbar",
+        "Großansicht: ausgelegte Karten und Ablagestapel groß mit Kartentext und Kurzfazit ansehen (Maus oder Tippen)",
+        "Layout: Verlauf überdeckt keine Spielerfelder mehr, passt sich der Bildschirmgröße an, Menü und Verlauf sind minimierbar",
+        "Controller: Xbox- oder PlayStation-Controller wählbar, Bildschirmtastatur für Namen",
+        "Profile und Statistik für menschliche Spieler, gespeichert im Ordner spielerdaten",
+        "Charakterwahl (Zufall oder frei) und Übersichtsseite aller Charaktere",
+        "Waffe ersetzen: Warnung im Kartentext und Bestätigung mit Änderung (z. B. Reichweite 2 → 3)",
+        "Kontrollkästchen „Nach jeder Computer-Karte bestätigen“ mit Kartentext",
+        "Handkarten abwerfen: jederzeit im eigenen Zug, beliebig oft, für alle Charaktere",
+        "Kartenbezeichnung Deutsch/Englisch umschaltbar",
+        "Eigenes Profilbild: Anzeige am Spielende (Gewinner größer) und in der Statistik",
+        "Arbeitsprotokoll (ARBEITSPROTOKOLL.md) und Versionshistorie neu",
+        "Version steht im Spiel (Lobby, Menü, Fußzeile); Versionshistorie im Menü aufrufbar"
+      ]
+    },
+    {
+      "version": "0.9",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "PC-Modus: direkt am PC spielen; Analysedatei, LIESMICH, Tests und Projektdokumentation"
+      ]
+    },
+    {
+      "version": "0.8",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Tablet-Modus: ein Gerät wird weitergereicht, Sperrbildschirm bei der Übergabe"
+      ]
+    },
+    {
+      "version": "0.7",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Auswahl vor dem Start: Dodge City als Kontrollkästchen, einfacher Modus, 1 bis 6 Menschen, 3 bis 8 Spieler"
+      ]
+    },
+    {
+      "version": "0.6",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Computergegner"
+      ]
+    },
+    {
+      "version": "0.5",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Handy-Ansicht: Rolle und Handkarten geheim am eigenen Handy"
+      ]
+    },
+    {
+      "version": "0.4",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Server mit Fernseher-Ansicht und start.bat"
+      ]
+    },
+    {
+      "version": "0.3",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Spiellogik: Karten, Charaktere und Erweiterung Dodge City"
+      ]
+    },
+    {
+      "version": "0.2",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Regeln aus dem Programmcode und Regeltexten im Netz festgelegt, Rollenverteilung je Spielerzahl"
+      ]
+    },
+    {
+      "version": "0.1",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Analyse der .ipa-Dateien: Kartenverteilung, Charaktere, Grafiken und Töne aus der App ausgelesen"
+      ]
+    }
+  ]
+}

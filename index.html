@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BANG! – Das Kartenspiel</title>
+<link rel="icon" type="image/svg+xml" href="icons/bang.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BANG!">
+<meta name="theme-color" content="#1d3b22">
+<link rel="stylesheet" href="style.css">
+<style>
+  body.handy { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+  #menuBtn { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; z-index: 60; padding: .35em .8em; font-size: 20px; }
+  #start .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0; font-size: 18px; }
+  #start input[type=text] { width: 100%; font-size: 20px; padding: 10px; border-radius: 8px; border: 0; }
+  #start .stepper { display: inline-flex; align-items: center; gap: 10px; }
+  #start .stepper button { width: 44px; height: 44px; font-size: 24px; padding: 0; }
+  #start .stepper b { min-width: 24px; text-align: center; font-size: 22px; }
+  #start label.check { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-size: 18px; }
+  #start input[type=checkbox] { width: 24px; height: 24px; }
+  #start input[type=range] { width: 100%; }
+  #start .links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 12px; }
+  #start .links a { color: #ffe17a; font-size: 17px; }
+  .bigbtn { width: 100%; font-size: 22px; padding: 14px; margin-top: 8px; }
+</style>
+</head>
+<body class="handy">
+<button id="menuBtn" class="grey" style="display:none" title="Menü">☰</button>
+<div class="hwrap" id="start"></div>
+<div class="hwrap" id="app" style="display:none"><div class="box">Verbinde …</div></div>
+<div class="bottombar" id="bar" style="display:none"></div>
+<script src="common.js"></script>
+<script src="ui.js"></script>
+<script src="spiel.js"></script>
+<script src="webshim.js"></script>
+<script src="handy.js"></script>
+<script>
+(function () {
+  const W = window.BangWeb;
+  const startEl = document.getElementById('start'), appEl = document.getElementById('app'), menuBtn = document.getElementById('menuBtn');
+  const SPEED_NAMES = ['sehr langsam', 'langsam', 'normal', 'schnell', 'sehr schnell'];
+  let ver = null, overShown = false;
+  fetch('version.json').then(r => r.json()).then(v => { ver = v; const e = document.getElementById('verno'); if (e) e.textContent = v.version; }).catch(() => {});
+
+  function showHistory() {
+    if (!ver) return;
+    const lines = ver.historie.map(h => `<b>Version ${esc(h.version)}</b> (${esc(h.datum)})<ul style="margin:4px 0 12px;padding-left:20px;text-align:left">${h.aenderungen.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`);
+    B.confirmBox('Versionshistorie', lines, 'Schließen', null);
+  }
+  function showStart() {
+    W.stop(); overShown = false;
+    appEl.style.display = 'none'; menuBtn.style.display = 'none'; startEl.style.display = '';
+    document.getElementById('bar').style.display = 'none';
+    const s = W.settings;
+    const chName = () => (s.char && B.chars[s.char]) ? B.chars[s.char].name_de : 'Zufall';
+    startEl.innerHTML = `<div class="box"><h1 class="bang" style="font-size:56px;text-align:center">BANG!</h1>
+      <div style="text-align:center;color:#f3dca0;margin-bottom:10px">Das Kartenspiel – Einzelspieler gegen den Computer</div>
+      <div class="row"><input type="text" id="sName" maxlength="16" placeholder="Dein Name" value="${esc(s.name)}"></div>
+      <div class="row"><span>Computergegner</span><span class="stepper"><button class="grey" id="aMinus">−</button><b id="aVal">${s.ais}</b><button class="grey" id="aPlus">+</button></span></div>
+      <div class="small" style="margin:-4px 0 6px">Mit dir spielen 3 bis 8 Personen (2 bis 7 Computergegner).</div>
+      <label class="check"><input type="checkbox" id="cDodge" ${s.dodge ? 'checked' : ''}> Erweiterung „Dodge City“</label>
+      <label class="check"><input type="checkbox" id="cEasy" ${s.easy ? 'checked' : ''}> Einfacher Modus (ohne Charakterfähigkeiten)</label>
+      <label class="check"><input type="checkbox" id="cConf" ${s.confirm ? 'checked' : ''}> Nach jeder Computer-Karte bestätigen</label>
+      <div class="row" style="display:block"><div>Geschwindigkeit: <b id="spTxt">${SPEED_NAMES[s.speed]}</b></div><input type="range" id="sSpeed" min="0" max="4" step="1" value="${s.speed}"></div>
+      <button class="grey bigbtn" id="bChar" style="font-size:18px">Charakter: ${esc(chName())}</button>
+      <button class="green bigbtn" id="bStart">Spiel starten</button>
+      <div class="links"><a href="anleitung.html">Anleitung für Neulinge</a><a href="charaktere.html">Charaktere ansehen</a><a href="#" id="lHist">Version <span id="verno">${ver ? esc(ver.version) : ''}</span> – Historie</a></div></div>`;
+    const $ = id => document.getElementById(id);
+    const clampA = () => { s.ais = Math.max(2, Math.min(7, s.ais)); $('aVal').textContent = s.ais; W.save(); };
+    $('aMinus').onclick = () => { s.ais--; clampA(); }; $('aPlus').onclick = () => { s.ais++; clampA(); };
+    $('cDodge').onchange = e => { s.dodge = e.target.checked; if (s.char && !W.allowed().includes(s.char)) { s.char = null; $('bChar').textContent = 'Charakter: Zufall'; } W.save(); };
+    $('cEasy').onchange = e => { s.easy = e.target.checked; W.save(); };
+    $('cConf').onchange = e => { s.confirm = e.target.checked; W.save(); };
+    $('sSpeed').oninput = e => { s.speed = +e.target.value; $('spTxt').textContent = SPEED_NAMES[s.speed]; W.save(); };
+    $('sName').oninput = e => { s.name = e.target.value; W.save(); };
+    $('bChar').onclick = () => B.pickChar({ allowed: W.allowed(), taken: [], current: s.char, onPick: (k) => { s.char = k; W.save(); $('bChar').textContent = 'Charakter: ' + chName(); } });
+    $('lHist').onclick = (e) => { e.preventDefault(); showHistory(); };
+    $('bStart').onclick = () => { s.name = ($('sName').value || '').trim() || 'Du'; W.save(); startEl.style.display = 'none'; appEl.style.display = ''; menuBtn.style.display = ''; W.start(); };
+  }
+  menuBtn.onclick = () => {
+    const m = B.modal(`<h2>Menü</h2><div class="mbtns" style="flex-direction:column;align-items:stretch">
+      <button class="grey" id="mAnl">Anleitung für Neulinge</button><button class="grey" id="mHist">Versionshistorie</button>
+      <button class="grey" id="mLang">Karten: ${B.lang === 'de' ? 'Deutsch' : 'English'}</button>
+      <button class="red" id="mNew">Neues Spiel (aktuelles abbrechen)</button><button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
+    const q = id => m.box.querySelector('#' + id);
+    q('mAnl').onclick = () => window.open('anleitung.html', '_blank');
+    q('mHist').onclick = () => { m.close(); showHistory(); };
+    q('mLang').onclick = () => { B.setLang(B.lang === 'de' ? 'en' : 'de'); m.close(); };
+    q('mNew').onclick = async () => { m.close(); if (await B.confirmBox('Neues Spiel?', ['Das laufende Spiel geht verloren.'], 'Ja, neues Spiel', 'Abbrechen')) showStart(); };
+    q('mBack').onclick = () => m.close();
+  };
+  // Spielende: Hinweis mit Knopf für ein neues Spiel
+  B.listen('', (v) => {
+    if (v.over && !overShown) {
+      overShown = true;
+      const won = v.over.winners.includes(v.me);
+      setTimeout(() => { B.confirmBox(won ? '🏆 Du hast gewonnen!' : 'Spiel zu Ende', [esc(v.over.text)], 'Neues Spiel', 'Ansehen').then(ok => { if (ok) showStart(); }); }, 900);
+    }
+  });
+  B.ready.then(showStart);
+})();
+</script>
+</body>
+</html>

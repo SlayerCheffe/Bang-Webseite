@@ -1,0 +1,1974 @@
+{
+ "quelle": "BANG! iOS-App 2.1.6 (SpinVector), ausgelesen aus Programmcode und de.lproj",
+ "hinweis_symbole": "Die App nutzt statt Farbe/Wert ein Symbol unten rechts auf jeder Karte: tipi (Apache Kid), dynamit (Dynamit explodiert), glueck (Fass, Gefaengnis), ohne.",
+ "kartentypen": [
+  {
+   "id": 1,
+   "schluessel": "BANG",
+   "name_de": "BANG!",
+   "name_app_intern": "Bang",
+   "farbe": "braun",
+   "beschreibung_de": "Dies ist die wichtigste Karte, um anderen Spielern Lebenspunkte wegzunehmen [*g_bang* *g_in_range*]. Spieler in Reichweite sind durch [*g_red_trg*] gekennzeichnet! Begrenzung: maximal eine BANG!-Karte pro Runde.",
+   "beschreibung_de_roh": "Dies ist die wichtigste Karte, um anderen Spielern Lebenspunkte wegzunehmen [*g_bang* *g_in_range*]. Spieler in Reichweite sind durch [*c_red**g_red_trg**c_end*] gekennzeichnet! Begrenzung: maximal eine *c_brown*BANG!*c_end*-Karte pro Runde.",
+   "bilder": [
+    "karten/bang.png",
+    "karten/bang_2.png"
+   ],
+   "app_werte_roh": [
+    1,
+    1,
+    1,
+    0,
+    6,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 2,
+   "schluessel": "MISSED",
+   "name_de": "FEHLSCHUSS!",
+   "name_app_intern": "Missed",
+   "farbe": "braun",
+   "beschreibung_de": "Wenn du von einem *g_bang* getroffen wirst, kannst du mit dieser Karte Schaden vermeiden [*g_missed*].",
+   "beschreibung_de_roh": "Wenn du von einem *g_bang* getroffen wirst, kannst du mit dieser Karte Schaden vermeiden [*g_missed*].",
+   "bilder": [
+    "karten/missed.png",
+    "karten/missed_2.png"
+   ],
+   "app_werte_roh": [
+    2,
+    1,
+    4,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 3,
+   "schluessel": "BEER",
+   "name_de": "BIER",
+   "name_app_intern": "Beer",
+   "farbe": "braun",
+   "beschreibung_de": "Lege sie vor dir aus, um einen Lebenspunkt zurückzuerhalten. BIER kann auch \"im Notfall\" eingesetzt werden, wenn du deinen letzten Lebenspunkt verlierst. BIER ist wirkungslos, wenn nur noch 2 Spieler im Spiel sind.",
+   "beschreibung_de_roh": "Lege sie vor dir aus, um einen Lebenspunkt zurückzuerhalten. *c_brown*BIER*c_end* kann auch \"im Notfall\" eingesetzt werden, wenn du deinen letzten Lebenspunkt verlierst. *c_brown*BIER*c_end* ist wirkungslos, wenn nur noch 2 Spieler im Spiel sind.",
+   "bilder": [
+    "karten/beer.png"
+   ],
+   "app_werte_roh": [
+    3,
+    1,
+    2,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 4,
+   "schluessel": "PANIC",
+   "name_de": "Panik!",
+   "name_app_intern": "Panic",
+   "farbe": "braun",
+   "beschreibung_de": "\"Ziehe eine Karte\" [*g_draw1*] (wegnehmen) von \"einem Spieler im Abstand von 1\" [*g_target1*]. Der Abstand wird nur von Karten wie MUSTANG und/oder FERNROHR beeinflusst. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "beschreibung_de_roh": "\"Ziehe eine Karte\" [*g_draw1*] (wegnehmen) von \"einem Spieler im Abstand von 1\" [*g_target1*]. Der Abstand wird nur von Karten wie *c_blue*MUSTANG*c_end* und/oder *c_blue*FERNROHR*c_end* beeinflusst. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "bilder": [
+    "karten/panic.png"
+   ],
+   "app_werte_roh": [
+    4,
+    1,
+    7,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 5,
+   "schluessel": "CAT_BALOU",
+   "name_de": "Cat Balou",
+   "name_app_intern": "Cat Balou",
+   "farbe": "braun",
+   "beschreibung_de": "Spiele diese Karte auf \"einen beliebigen Spieler\" (*g_any*), damit dieser eine Karte abwirft (*g_discard1*). Die Reichweite spielt keine Rolle. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "beschreibung_de_roh": "Spiele diese Karte auf \"einen beliebigen Spieler\" (*g_any*), damit dieser eine Karte abwirft (*g_discard1*). Die Reichweite spielt keine Rolle. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "bilder": [
+    "karten/cat_balou.png"
+   ],
+   "app_werte_roh": [
+    5,
+    1,
+    8,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 6,
+   "schluessel": "DUEL",
+   "name_de": "Duell",
+   "name_app_intern": "Duel",
+   "farbe": "braun",
+   "beschreibung_de": "Fordere einen beliebigen Spieler heraus [*g_any*]. Die Reichweite spielt keine Rolle. Dann legen beide abwechselnd BANG!-Karten ab: Der Spieler, der als Erster keine BANG!-Karte ablegen will oder kann, verliert einen Lebenspunkt.",
+   "beschreibung_de_roh": "Fordere einen beliebigen Spieler heraus [*g_any*]. Die Reichweite spielt keine Rolle. Dann legen beide abwechselnd *c_brown*BANG!*c_end*-Karten ab: Der Spieler, der als Erster keine *c_brown*BANG!*c_end*-Karte ablegen will oder kann, verliert einen Lebenspunkt.",
+   "bilder": [
+    "karten/duel.png"
+   ],
+   "app_werte_roh": [
+    6,
+    1,
+    9,
+    0,
+    3,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 7,
+   "schluessel": "INDIANS",
+   "name_de": "Indianer",
+   "name_app_intern": "Indians",
+   "farbe": "braun",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Jeder Spieler, außer dem Spieler, der diese Karte ausgespielt hat, muss eine BANG!-Karte ablegen oder er verliert einen Lebenspunkt.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Jeder Spieler, außer dem Spieler, der diese Karte ausgespielt hat, muss eine *c_brown*BANG!*c_end*-Karte ablegen oder er verliert einen Lebenspunkt. ",
+   "bilder": [
+    "karten/indians.png"
+   ],
+   "app_werte_roh": [
+    7,
+    1,
+    11,
+    0,
+    5,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 8,
+   "schluessel": "GENERAL_STORE",
+   "name_de": "General Store",
+   "name_app_intern": "General Store",
+   "farbe": "braun",
+   "beschreibung_de": "Wenn du diese Karte ausspielst, erhält jeder Spieler eine neue Karte. Du darfst als Erster wählen, dann die anderen Spieler in gewohnter Reihenfolge.",
+   "beschreibung_de_roh": "Wenn du diese Karte ausspielst, erhält jeder Spieler eine neue Karte. Du darfst als Erster wählen, dann die anderen Spieler in gewohnter Reihenfolge.",
+   "bilder": [
+    "karten/general_store.png"
+   ],
+   "app_werte_roh": [
+    8,
+    1,
+    10,
+    0,
+    4,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 9,
+   "schluessel": "STAGECOACH",
+   "name_de": "Postkutsche",
+   "name_app_intern": "Stagecoach",
+   "farbe": "braun",
+   "beschreibung_de": "Ziehe zwei Karten (*g_draw2*) vom Nachziehstapel. (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Ziehe zwei Karten (*g_draw2*) vom Nachziehstapel. (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/stagecoach.png"
+   ],
+   "app_werte_roh": [
+    9,
+    1,
+    5,
+    0,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 10,
+   "schluessel": "WELLS_FARGO",
+   "name_de": "Wells Fargo",
+   "name_app_intern": "Wells Fargo",
+   "farbe": "braun",
+   "beschreibung_de": "Ziehe drei Karten (*g_draw3*) vom Nachziehstapel. (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Ziehe drei Karten (*g_draw3*) vom Nachziehstapel. (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/wells_fargo.png"
+   ],
+   "app_werte_roh": [
+    10,
+    1,
+    6,
+    0,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 11,
+   "schluessel": "GATLING",
+   "name_de": "Gatling",
+   "name_app_intern": "Gatling",
+   "farbe": "braun",
+   "beschreibung_de": "Wirkt wie eine *g_bang*-Karte gegen \"alle anderen Spieler\" (*g_all*). Die Reichweite spielt keine Rolle. Es gibt keine Beschränkungen. (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Wirkt wie eine *g_bang*-Karte gegen \"alle anderen Spieler\" (*g_all*). Die Reichweite spielt keine Rolle. Es gibt keine Beschränkungen. (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/gatling.png"
+   ],
+   "app_werte_roh": [
+    11,
+    1,
+    1,
+    0,
+    5,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 12,
+   "schluessel": "SALOON",
+   "name_de": "Saloon",
+   "name_app_intern": "Saloon",
+   "farbe": "braun",
+   "beschreibung_de": "Diese Karte bringt allen Spielern, dich eingeschlossen, einen Lebenspunkt zurück! (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Diese Karte bringt allen Spielern, dich eingeschlossen, einen Lebenspunkt zurück! (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/saloon.png"
+   ],
+   "app_werte_roh": [
+    12,
+    1,
+    2,
+    0,
+    4,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 13,
+   "schluessel": "DODGE",
+   "name_de": "Ausweichen",
+   "name_app_intern": "Dodge",
+   "farbe": "braun",
+   "beschreibung_de": "Gleiche Wirkung wie FEHLSCHUSS! [*g_missed*], aber du kannst eine Extrakarte [*g_draw1*] ziehen.",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*FEHLSCHUSS!*c_end* [*g_missed*], aber du kannst eine Extrakarte [*g_draw1*] ziehen.",
+   "bilder": [
+    "karten/dodge.png"
+   ],
+   "app_werte_roh": [
+    13,
+    1,
+    4,
+    0,
+    1,
+    2,
+    1
+   ]
+  },
+  {
+   "id": 14,
+   "schluessel": "PUNCH",
+   "name_de": "Faustschlag",
+   "name_app_intern": "Punch",
+   "farbe": "braun",
+   "beschreibung_de": "Gleiche Wirkung wie BANG! [*g_bang*], aber nur mit Reichweite 1; FAUSTSCHLAG zählt nicht als BANG!.",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*BANG!*c_end* [*g_bang*], aber nur mit Reichweite 1; *c_brown*FAUSTSCHLAG*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/punch.png"
+   ],
+   "app_werte_roh": [
+    14,
+    1,
+    1,
+    0,
+    7,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 15,
+   "schluessel": "WHISKY",
+   "name_de": "Whisky",
+   "name_app_intern": "Whisky",
+   "farbe": "braun",
+   "beschreibung_de": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir aus, um 2 Lebenspunkte zurückzuerhalten.",
+   "beschreibung_de_roh": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir aus, um 2 Lebenspunkte zurückzuerhalten.",
+   "bilder": [
+    "karten/whisky.png"
+   ],
+   "app_werte_roh": [
+    15,
+    1,
+    3,
+    0,
+    1,
+    2,
+    256
+   ]
+  },
+  {
+   "id": 16,
+   "schluessel": "TEQUILA",
+   "name_de": "Tequila",
+   "name_app_intern": "Tequila",
+   "farbe": "braun",
+   "beschreibung_de": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir oder einem anderen Spieler aus, um 1 Lebenspunkte zurückzuerhalten oder zu vergeben.",
+   "beschreibung_de_roh": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir oder einem anderen Spieler aus, um 1 Lebenspunkte zurückzuerhalten oder zu vergeben.",
+   "bilder": [
+    "karten/tequila.png"
+   ],
+   "app_werte_roh": [
+    16,
+    1,
+    2,
+    0,
+    2,
+    2,
+    256
+   ]
+  },
+  {
+   "id": 17,
+   "schluessel": "BRAWL",
+   "name_de": "Schlägerei",
+   "name_app_intern": "Brawl",
+   "farbe": "braun",
+   "beschreibung_de": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir aus, damit alle anderen Spieler eine Karte abwerfen müssen.",
+   "beschreibung_de_roh": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele die Karte vor dir aus, damit alle anderen Spieler eine Karte abwerfen müssen.",
+   "bilder": [
+    "karten/brawl.png"
+   ],
+   "app_werte_roh": [
+    17,
+    1,
+    8,
+    0,
+    5,
+    1,
+    256
+   ]
+  },
+  {
+   "id": 18,
+   "schluessel": "SPRINGFIELD",
+   "name_de": "Springfield",
+   "name_app_intern": "Springfield",
+   "farbe": "braun",
+   "beschreibung_de": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele diese Karte auf beliebigen Spieler; wirkt wie eine *b_bang*-Karte. SPRINGFIELD zählt nicht als BANG!.",
+   "beschreibung_de_roh": "Wirf eine zusätzliche Karte ab, um diese Karte zu nutzen. Spiele diese Karte auf beliebigen Spieler; wirkt wie eine *b_bang*-Karte. *c_brown*SPRINGFIELD*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/springfield.png"
+   ],
+   "app_werte_roh": [
+    18,
+    1,
+    1,
+    0,
+    3,
+    1,
+    256
+   ]
+  },
+  {
+   "id": 19,
+   "schluessel": "RAG_TIME",
+   "name_de": "Ragtime",
+   "name_app_intern": "Ragtime",
+   "farbe": "braun",
+   "beschreibung_de": "Wirf eine zusätzliche Karte ab, um diese Karte zu spielen. Karte auf beliebigen Spieler ausspielen, um eine Karte wegzunehmen [*g_draw*]. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "beschreibung_de_roh": "Wirf eine zusätzliche Karte ab, um diese Karte zu spielen. Karte auf beliebigen Spieler ausspielen, um eine Karte wegzunehmen [*g_draw*]. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "bilder": [
+    "karten/rag_time.png"
+   ],
+   "app_werte_roh": [
+    19,
+    1,
+    7,
+    0,
+    0,
+    1,
+    256
+   ]
+  },
+  {
+   "id": 20,
+   "schluessel": "JAIL",
+   "name_de": "Gefängnis",
+   "name_app_intern": "Jail",
+   "farbe": "blau",
+   "beschreibung_de": "Spiele diese Karte auf einen beliebigen Spieler (außer gegen den Sheriff), den du ins Gefängnis (*g_jail*) stecken möchtest. Im Gefängnis ziehst du jedes Mal eine Karte, bevor du mit deiner Runde beginnst: Wenn du eine Karte mit einem *g_tag_luck*-Symbol ziehst, entkommst du aus dem Gefängnis und kannst deine Runde normal fortsetzen. Ansonsten musst du aussetzen. Spieler im Gefängnis können beschossen werden und mit eigenen Karten auf Angriffe reagieren.",
+   "beschreibung_de_roh": "Spiele diese Karte auf einen beliebigen Spieler (außer gegen den Sheriff), den du ins Gefängnis (*g_jail*) stecken möchtest. Im Gefängnis *c_red*ziehst*c_end* du jedes Mal eine Karte, bevor du mit deiner Runde beginnst: Wenn du eine Karte mit einem *g_tag_luck*-Symbol ziehst, entkommst du aus dem Gefängnis und kannst deine Runde normal fortsetzen. Ansonsten musst du aussetzen. Spieler im Gefängnis können beschossen werden und mit eigenen Karten auf Angriffe reagieren.",
+   "bilder": [
+    "karten/jail.png"
+   ],
+   "app_werte_roh": [
+    20,
+    2,
+    0,
+    6,
+    3,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 21,
+   "schluessel": "BARREL",
+   "name_de": "Fass",
+   "name_app_intern": "Barrel",
+   "farbe": "blau",
+   "beschreibung_de": "Wenn diese Karte im Spiel ist, ziehst du eine Karte, wenn du mit einer *g_bang*-Karte beschossen wirst: Im \"einfachen\" Modus ist das automatisch der Fall, ansonsten ziehst du vom Nachziehstapel. Wenn du eine Karte mit einem *g_tag_luck*-Symbol ziehst, war der Angriff ein *g_missed* – andernfalls fährst du ganz normal fort. Das FASS (*g_barrel*) gewährt dir eine zusätzliche Chance, bevor du auf deine Karten zurückgreifen musst!!! (Spiele diese Karte in die Tischmitte aus.)",
+   "beschreibung_de_roh": "Wenn diese Karte im Spiel ist, *c_red*ziehst*c_end* du eine Karte, wenn du mit einer *g_bang*-Karte beschossen wirst: Im \"einfachen\" Modus ist das automatisch der Fall, ansonsten ziehst du vom Nachziehstapel. Wenn du eine Karte mit einem *g_tag_luck*-Symbol ziehst, war der Angriff ein *g_missed* – andernfalls fährst du ganz normal fort. Das *c_blue*FASS*c_end* (*g_barrel*) gewährt dir eine zusätzliche Chance, bevor du auf deine Karten zurückgreifen musst!!! (Spiele diese Karte in die Tischmitte aus.)",
+   "bilder": [
+    "karten/barrel.png"
+   ],
+   "app_werte_roh": [
+    21,
+    2,
+    0,
+    2,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 22,
+   "schluessel": "MUSTANG",
+   "name_de": "Mustang",
+   "name_app_intern": "Mustang",
+   "farbe": "blau",
+   "beschreibung_de": "Ist diese Karte im Spiel, bist du schwerer zu treffen: Die anderen \"sehen\" dich mit einem um 1 erhöhten Abstand, sodass sie eine größere Reichweite benötigen, um dich treffen zu können. Für dich selbst ändert sich der Abstand zu den anderen Spielern jedoch nicht! (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Ist diese Karte im Spiel, bist du schwerer zu treffen: Die anderen \"sehen\" dich mit einem um 1 erhöhten *c_red*Abstand*c_end*, sodass sie eine größere *c_red*Reichweite*c_end* benötigen, um dich treffen zu können. Für dich selbst ändert sich der Abstand zu den anderen Spielern jedoch nicht! (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/mustang.png"
+   ],
+   "app_werte_roh": [
+    22,
+    2,
+    0,
+    3,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 23,
+   "schluessel": "SCOPE",
+   "name_de": "Fernrohr",
+   "name_app_intern": "Scope",
+   "farbe": "blau",
+   "beschreibung_de": "Das FERNROHR vergrößert deine Reichweite: Wenn du ein FERNROHR ausgespielt hast, verringert sich der Abstand zu deinen Mitspielern um 1. Dies betrifft alle Karten, bei denen der Abstand eine Rolle spielt, einschließlich deiner Waffen. Für die anderen Spieler ändert sich der Abstand zu dir jedoch nicht! (Lege diese Karte vor dir aus.)",
+   "beschreibung_de_roh": "Das *c_blue*FERNROHR*c_end* vergrößert deine *c_red*Reichweite*c_end*: Wenn du ein *c_blue*FERNROHR*c_end* ausgespielt hast, verringert sich der *c_red*Abstand*c_end* zu deinen Mitspielern um 1. Dies betrifft alle Karten, bei denen der Abstand eine Rolle spielt, einschließlich deiner Waffen. Für die anderen Spieler ändert sich der Abstand zu dir jedoch nicht! (Lege diese Karte vor dir aus.)",
+   "bilder": [
+    "karten/scope.png"
+   ],
+   "app_werte_roh": [
+    23,
+    2,
+    0,
+    4,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 24,
+   "schluessel": "REMINGTON",
+   "name_de": "Remington",
+   "name_app_intern": "Remington",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Diese Waffe vergrößert deine Reichweite auf 3 (*g_target3*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Diese *c_blue*Waffe*c_end* vergrößert deine Reichweite auf 3 (*g_target3*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "bilder": [
+    "karten/remington.png"
+   ],
+   "app_werte_roh": [
+    24,
+    2,
+    0,
+    8,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 25,
+   "schluessel": "REV_CARABINE",
+   "name_de": "Rev. Carabine",
+   "name_app_intern": "Rev Carabine",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Diese Waffe vergrößert deine Reichweite auf 4 (*g_target4*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Diese *c_blue*Waffe*c_end* vergrößert deine Reichweite auf 4 (*g_target4*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "bilder": [
+    "karten/rev_carabine.png"
+   ],
+   "app_werte_roh": [
+    25,
+    2,
+    0,
+    9,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 26,
+   "schluessel": "DYNAMITE",
+   "name_de": "Dynamit",
+   "name_app_intern": "Dynamite",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus: Das DYNAMIT bleibt dort eine ganze Runde. Zu Beginn deiner nächsten Runde (du hast das DYNAMIT bereits ausgespielt) musst du vor deiner ersten Phase eine Karte ziehen: Ziehst du eine Karte mit einem *g_tag_dynamite*-Symbol, explodiert das DYNAMIT und du verlierst 3 Lebenspunkte. Andernfalls wandert das DYNAMIT zum nächsten Spieler weiter ...",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus: Das *c_blue*DYNAMIT*c_end* bleibt dort eine ganze Runde. Zu Beginn deiner nächsten Runde (du hast das *c_blue*DYNAMIT*c_end* bereits ausgespielt) musst du vor deiner ersten Phase eine Karte *c_red*ziehen*c_end*: Ziehst du eine Karte mit einem *g_tag_dynamite*-Symbol, explodiert das *c_blue*DYNAMIT*c_end* und du verlierst 3 Lebenspunkte. Andernfalls wandert das *c_blue*DYNAMIT*c_end* zum nächsten Spieler weiter ...",
+   "bilder": [
+    "karten/dynamite.png"
+   ],
+   "app_werte_roh": [
+    26,
+    2,
+    0,
+    5,
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 27,
+   "schluessel": "SCHOFIELD",
+   "name_de": "Schofield",
+   "name_app_intern": "Schofield",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Diese Waffe vergrößert deine Reichweite auf 2 (*g_target2*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Diese *c_blue*Waffe*c_end* vergrößert deine Reichweite auf 2 (*g_target2*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "bilder": [
+    "karten/schofield.png"
+   ],
+   "app_werte_roh": [
+    27,
+    2,
+    0,
+    7,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 28,
+   "schluessel": "VOLCANIC",
+   "name_de": "Volcanic",
+   "name_app_intern": "Volcanic",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Hast du diese Waffe ausgespielt, kannst du in deiner Runde eine beliebige Anzahl von BANG!-Karten ausspielen. DieseBANG!-Karten können auf dasselbe Ziel oder auf verschiedene Ziele ausgespielt werden, haben allerdings nur eine Reichweite von 1 (*g_target1*). Sämtliche Modifikatoren (z. B. FERNROHR oder MUSTANG) gelten normal.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Hast du diese *c_blue*Waffe*c_end* ausgespielt, kannst du in deiner Runde eine beliebige Anzahl von *c_brown*BANG!*c_end*-Karten ausspielen. Diese*c_brown*BANG!*c_end*-Karten können auf dasselbe Ziel oder auf verschiedene Ziele ausgespielt werden, haben allerdings nur eine Reichweite von 1 (*g_target1*). Sämtliche Modifikatoren (z. B. *c_blue*FERNROHR*c_end* oder *c_blue*MUSTANG*c_end*) gelten normal.",
+   "bilder": [
+    "karten/volcanic.png"
+   ],
+   "app_werte_roh": [
+    28,
+    2,
+    0,
+    1,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 29,
+   "schluessel": "WINCHESTER",
+   "name_de": "Winchester",
+   "name_app_intern": "Winchester",
+   "farbe": "blau",
+   "beschreibung_de": "Lege diese Karte vor dir aus. Diese Waffe vergrößert deine Reichweite auf 5 (*g_target5*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "beschreibung_de_roh": "Lege diese Karte vor dir aus. Diese *c_blue*Waffe*c_end* vergrößert deine Reichweite auf 5 (*g_target5*). Du darfst nur eine Waffe vor dir ausliegen haben: Wenn du eine neue Waffe ausspielst, musst du die alte ablegen.",
+   "bilder": [
+    "karten/winchester.png"
+   ],
+   "app_werte_roh": [
+    29,
+    2,
+    0,
+    10,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 30,
+   "schluessel": "HIDEOUT",
+   "name_de": "Versteck",
+   "name_app_intern": "Hideout",
+   "farbe": "blau",
+   "beschreibung_de": "Wie MUSTANG, aber du kannst beides haben!",
+   "beschreibung_de_roh": "Wie *c_blue*MUSTANG*c_end*, aber du kannst beides haben!",
+   "bilder": [
+    "karten/hideout.png"
+   ],
+   "app_werte_roh": [
+    30,
+    2,
+    0,
+    3,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 31,
+   "schluessel": "BINOCULAR",
+   "name_de": "Fernglas",
+   "name_app_intern": "Binocular",
+   "farbe": "blau",
+   "beschreibung_de": "Wie FERNROHR, aber du kannst beides haben!",
+   "beschreibung_de_roh": "Wie *c_blue*FERNROHR*c_end*, aber du kannst beides haben!",
+   "bilder": [
+    "karten/binocular.png"
+   ],
+   "app_werte_roh": [
+    31,
+    2,
+    0,
+    4,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 32,
+   "schluessel": "KNIFE",
+   "name_de": "Messer",
+   "name_app_intern": "Knife",
+   "farbe": "gruen",
+   "beschreibung_de": "[*g_bang*] mit Reichweite 1; MESSER zählt nicht als BANG!.",
+   "beschreibung_de_roh": "[*g_bang*] mit Reichweite 1; *c_green*MESSER*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/knife.png"
+   ],
+   "app_werte_roh": [
+    32,
+    3,
+    1,
+    0,
+    7,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 33,
+   "schluessel": "DERRINGER",
+   "name_de": "Derringer",
+   "name_app_intern": "Derringer",
+   "farbe": "gruen",
+   "beschreibung_de": "[*g_bang*] mit Reichweite 1, plus Extrakarte [*g_draw*]; DERRINGER zählt nicht als BANG!.",
+   "beschreibung_de_roh": "[*g_bang*] mit Reichweite 1, plus Extrakarte [*g_draw*]; *c_green*DERRINGER*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/derringer.png"
+   ],
+   "app_werte_roh": [
+    33,
+    3,
+    1,
+    0,
+    7,
+    1,
+    1
+   ]
+  },
+  {
+   "id": 34,
+   "schluessel": "PEPPERBOX",
+   "name_de": "Pepperbox",
+   "name_app_intern": "Pepperbox",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie BANG!, zählt aber nicht als BANG!.",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*BANG!*c_end*, zählt aber nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/pepperbox.png"
+   ],
+   "app_werte_roh": [
+    34,
+    3,
+    1,
+    0,
+    6,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 35,
+   "schluessel": "BUFFALO_RIFLE",
+   "name_de": "Jagdgewehr",
+   "name_app_intern": "Buffalo Rifle",
+   "farbe": "gruen",
+   "beschreibung_de": "Karte auf einen beliebigen Spieler spielen; wirkt wie eine *g_bang*-Karte; JAGDGEWEHR zählt nicht als BANG!.",
+   "beschreibung_de_roh": "Karte auf einen beliebigen Spieler spielen; wirkt wie eine *g_bang*-Karte; *c_green*JAGDGEWEHR*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/buffalo_rifle.png"
+   ],
+   "app_werte_roh": [
+    35,
+    3,
+    1,
+    0,
+    3,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 36,
+   "schluessel": "HOWITZER",
+   "name_de": "Haubitze",
+   "name_app_intern": "Howitzer",
+   "farbe": "gruen",
+   "beschreibung_de": "Karte auf Tischmitte spielen; wirkt wie eine *g_bang*-Karte gegen alle anderen Spieler [*g_all*]; HAUBITZE zählt nicht als BANG!.",
+   "beschreibung_de_roh": "Karte auf Tischmitte spielen; wirkt wie eine *g_bang*-Karte gegen alle anderen Spieler [*g_all*]; *c_green*HAUBITZE*c_end* zählt nicht als *c_brown*BANG!*c_end*.",
+   "bilder": [
+    "karten/howitzer.png"
+   ],
+   "app_werte_roh": [
+    36,
+    3,
+    1,
+    0,
+    5,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 37,
+   "schluessel": "IRON_PLATE",
+   "name_de": "Eisenplatte",
+   "name_app_intern": "Iron Plate",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie FEHLSCHUSS! [*g_missed*].",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*FEHLSCHUSS!*c_end* [*g_missed*].",
+   "bilder": [
+    "karten/iron_plate.png"
+   ],
+   "app_werte_roh": [
+    37,
+    3,
+    4,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 38,
+   "schluessel": "BIBLE",
+   "name_de": "Bibel",
+   "name_app_intern": "Bible",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie FEHLSCHUSS! [*g_missed*], aber ermöglicht das Ziehen einer Extrakarte [*g_draw*].",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*FEHLSCHUSS!*c_end* [*g_missed*], aber ermöglicht das Ziehen einer Extrakarte [*g_draw*].",
+   "bilder": [
+    "karten/bible.png"
+   ],
+   "app_werte_roh": [
+    38,
+    3,
+    4,
+    0,
+    1,
+    2,
+    1
+   ]
+  },
+  {
+   "id": 39,
+   "schluessel": "TEN_GALLON_HAT",
+   "name_de": "Stetson",
+   "name_app_intern": "Ten Gallon Hat",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie FEHLSCHUSS! [*g_missed*].",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*FEHLSCHUSS!*c_end* [*g_missed*].",
+   "bilder": [
+    "karten/ten_gallon_hat.png"
+   ],
+   "app_werte_roh": [
+    39,
+    3,
+    4,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 40,
+   "schluessel": "SOMBRERO",
+   "name_de": "Sombrero",
+   "name_app_intern": "Sombrero",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie FEHLSCHUSS! [*g_missed*].",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*FEHLSCHUSS!*c_end* [*g_missed*].",
+   "bilder": [
+    "karten/sombrero.png"
+   ],
+   "app_werte_roh": [
+    40,
+    3,
+    4,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 41,
+   "schluessel": "PONY_EXPRESS",
+   "name_de": "Pony Express",
+   "name_app_intern": "Pony Express",
+   "farbe": "gruen",
+   "beschreibung_de": "Ziehe drei Karten [*g_draw3*] vom Nachziehstapel.",
+   "beschreibung_de_roh": "Ziehe drei Karten [*g_draw3*] vom Nachziehstapel.",
+   "bilder": [
+    "karten/pony_express.png"
+   ],
+   "app_werte_roh": [
+    41,
+    3,
+    6,
+    0,
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 42,
+   "schluessel": "CANTEEN",
+   "name_de": "Kantine",
+   "name_app_intern": "Canteen",
+   "farbe": "gruen",
+   "beschreibung_de": "Einen Lebenspunkt zurückerhalten. Karte kann nicht \"im Notfall\" eingesetzt werden, sie ist kein BIER.",
+   "beschreibung_de_roh": "Einen Lebenspunkt zurückerhalten. Karte kann nicht \"im Notfall\" eingesetzt werden, sie ist kein *c_brown*BIER*c_end*.",
+   "bilder": [
+    "karten/canteen.png"
+   ],
+   "app_werte_roh": [
+    42,
+    3,
+    2,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 43,
+   "schluessel": "CAN_CAN",
+   "name_de": "Can Can",
+   "name_app_intern": "Can Can",
+   "farbe": "gruen",
+   "beschreibung_de": "Gleiche Wirkung wie CAT BALOU. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "beschreibung_de_roh": "Gleiche Wirkung wie *c_brown*CAT BALOU*c_end*. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "bilder": [
+    "karten/can_can.png"
+   ],
+   "app_werte_roh": [
+    43,
+    3,
+    8,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 44,
+   "schluessel": "CONESTOGA",
+   "name_de": "Conestoga",
+   "name_app_intern": "Conestoga",
+   "farbe": "gruen",
+   "beschreibung_de": "Einem anderen Spieler [*g_any*] eine Karte \"wegnehmen\" [*g_draw*]. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "beschreibung_de_roh": "Einem anderen Spieler [*g_any*] eine Karte \"wegnehmen\" [*g_draw*]. Im \"normalen\" Modus kannst du diese Karte auch auf dich selbst spielen, indem du sie in die Tischmitte ausspielst.",
+   "bilder": [
+    "karten/conestoga.png"
+   ],
+   "app_werte_roh": [
+    44,
+    3,
+    7,
+    0,
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "deck_teile": [
+  {
+   "teil": "grundspiel",
+   "titel": "Grundspiel",
+   "karten": [
+    {
+     "id": 1,
+     "name_de": "BANG!",
+     "farbe": "braun",
+     "anzahl": 25,
+     "symbole": {
+      "tipi": 13,
+      "dynamit": 0,
+      "glueck": 3,
+      "ohne": 9
+     }
+    },
+    {
+     "id": 2,
+     "name_de": "FEHLSCHUSS!",
+     "farbe": "braun",
+     "anzahl": 12,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 7,
+      "glueck": 0,
+      "ohne": 5
+     }
+    },
+    {
+     "id": 3,
+     "name_de": "BIER",
+     "farbe": "braun",
+     "anzahl": 6,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 6,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 6,
+     "name_de": "Duell",
+     "farbe": "braun",
+     "anzahl": 3,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 2
+     }
+    },
+    {
+     "id": 7,
+     "name_de": "Indianer",
+     "farbe": "braun",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 2,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 9,
+     "name_de": "Postkutsche",
+     "farbe": "braun",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 2,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 10,
+     "name_de": "Wells Fargo",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 11,
+     "name_de": "Gatling",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 12,
+     "name_de": "Saloon",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 20,
+     "name_de": "Gefängnis",
+     "farbe": "blau",
+     "anzahl": 3,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 2
+     }
+    },
+    {
+     "id": 21,
+     "name_de": "Fass",
+     "farbe": "blau",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 2
+     }
+    },
+    {
+     "id": 22,
+     "name_de": "Mustang",
+     "farbe": "blau",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 2,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 23,
+     "name_de": "Fernrohr",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 24,
+     "name_de": "Remington",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 25,
+     "name_de": "Rev. Carabine",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 26,
+     "name_de": "Dynamit",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 27,
+     "name_de": "Schofield",
+     "farbe": "blau",
+     "anzahl": 3,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 3
+     }
+    },
+    {
+     "id": 28,
+     "name_de": "Volcanic",
+     "farbe": "blau",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 2
+     }
+    },
+    {
+     "id": 29,
+     "name_de": "Winchester",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 4,
+     "name_de": "Panik!",
+     "farbe": "braun",
+     "anzahl": 4,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 3,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 5,
+     "name_de": "Cat Balou",
+     "farbe": "braun",
+     "anzahl": 4,
+     "symbole": {
+      "tipi": 3,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 8,
+     "name_de": "General Store",
+     "farbe": "braun",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 2
+     }
+    }
+   ],
+   "summe": 80
+  },
+  {
+   "teil": "dodge_city_a",
+   "titel": "Dodge City (braune/blaue Karten)",
+   "karten": [
+    {
+     "id": 15,
+     "name_de": "Whisky",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 14,
+     "name_de": "Faustschlag",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 18,
+     "name_de": "Springfield",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 16,
+     "name_de": "Tequila",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 19,
+     "name_de": "Ragtime",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 17,
+     "name_de": "Schlägerei",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 13,
+     "name_de": "Ausweichen",
+     "farbe": "braun",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 1,
+     "name_de": "BANG!",
+     "farbe": "braun",
+     "anzahl": 4,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 0,
+      "ohne": 3
+     }
+    },
+    {
+     "id": 2,
+     "name_de": "FEHLSCHUSS!",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 3,
+     "name_de": "BIER",
+     "farbe": "braun",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 7,
+     "name_de": "Indianer",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 4,
+     "name_de": "Panik!",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 5,
+     "name_de": "Cat Balou",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 8,
+     "name_de": "General Store",
+     "farbe": "braun",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 26,
+     "name_de": "Dynamit",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 21,
+     "name_de": "Fass",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 22,
+     "name_de": "Mustang",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 31,
+     "name_de": "Fernglas",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 30,
+     "name_de": "Versteck",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 25,
+     "name_de": "Rev. Carabine",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 24,
+     "name_de": "Remington",
+     "farbe": "blau",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    }
+   ],
+   "summe": 26
+  },
+  {
+   "teil": "dodge_city_b",
+   "titel": "Dodge City (gruene Karten)",
+   "karten": [
+    {
+     "id": 32,
+     "name_de": "Messer",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 33,
+     "name_de": "Derringer",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 34,
+     "name_de": "Pepperbox",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 35,
+     "name_de": "Jagdgewehr",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 36,
+     "name_de": "Haubitze",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 1,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 37,
+     "name_de": "Eisenplatte",
+     "farbe": "gruen",
+     "anzahl": 2,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 38,
+     "name_de": "Bibel",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 39,
+     "name_de": "Stetson",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 40,
+     "name_de": "Sombrero",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 41,
+     "name_de": "Pony Express",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     },
+     "symbole_tabelle_roh": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 1
+     }
+    },
+    {
+     "id": 42,
+     "name_de": "Kantine",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 1,
+      "ohne": 0
+     }
+    },
+    {
+     "id": 43,
+     "name_de": "Can Can",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 0,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 1
+     }
+    },
+    {
+     "id": 44,
+     "name_de": "Conestoga",
+     "farbe": "gruen",
+     "anzahl": 1,
+     "symbole": {
+      "tipi": 1,
+      "dynamit": 0,
+      "glueck": 0,
+      "ohne": 0
+     }
+    }
+   ],
+   "summe": 14
+  }
+ ],
+ "charaktere": [
+  {
+   "id": 0,
+   "schluessel": "BART_CASSIDY",
+   "name_de": "Bart Cassidy",
+   "name_app_intern": "Bart Cassidy",
+   "leben": 4,
+   "beschreibung_de": "Für jeden Lebenspunkt, den er verliert, zieht er eine Karte vom Nachziehstapel.",
+   "bild": "charaktere/BartCassidy.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_BartCassidy.png"
+  },
+  {
+   "id": 1,
+   "schluessel": "BLACK_JACK",
+   "name_de": "Black Jack",
+   "name_app_intern": "Black Jack",
+   "leben": 4,
+   "beschreibung_de": "Er zeigt allen die zweite Karte, die er nimmt. Bei Herz oder Caro darf er noch eine Karte nehmen.",
+   "bild": "charaktere/BlackJack.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_BlackJack.png"
+  },
+  {
+   "id": 2,
+   "schluessel": "CALAMITY_JANET",
+   "name_de": "Calamity Janet",
+   "name_app_intern": "Calamity Janet",
+   "leben": 4,
+   "beschreibung_de": "Sie kann \"BANG!\"-Karten (*g_bang*) als \"FEHLSCHUSS!\"-Karten (*g_missed*) benutzen und umgekehrt.\nSie darf jedoch weiterhin nur eine \"BANG!\"-Karte pro Runde spielen.",
+   "bild": "charaktere/CalamityJanet.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_CalamityJanet.png"
+  },
+  {
+   "id": 3,
+   "schluessel": "EL_GRINGO",
+   "name_de": "El Gringo",
+   "name_app_intern": "El Gringo",
+   "leben": 3,
+   "beschreibung_de": "Jedes Mal, wenn er von einem Spieler verletzt wird, darf er aus dessen Handkarte 1 Karte nehmen.",
+   "bild": "charaktere/ElGringo.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_ElGringo.png"
+  },
+  {
+   "id": 4,
+   "schluessel": "JESSE_JONES",
+   "name_de": "Jesse Jones",
+   "name_app_intern": "Jesse Jones",
+   "leben": 4,
+   "beschreibung_de": "Er darf seine erste Karte aus den Handkarten eines Mitspielers nehmen.",
+   "bild": "charaktere/JesseJones.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_JesseJones.png"
+  },
+  {
+   "id": 5,
+   "schluessel": "JOURDONNAIS",
+   "name_de": "Jourdonnais",
+   "name_app_intern": "Jourdonnais",
+   "leben": 4,
+   "beschreibung_de": "Hat von vornherein immer ein FASS im Spiel. Wenn er ein FASS im Spiel hat, kann er zwei Karten ziehen.",
+   "bild": "charaktere/Jourdonnais.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_Jourdonnais.png"
+  },
+  {
+   "id": 6,
+   "schluessel": "KIT_CARLSON",
+   "name_de": "Kit Carlson",
+   "name_app_intern": "Kit Carlson",
+   "leben": 4,
+   "beschreibung_de": "In Phase 1 seines Zuges sieht er sich die obersten 3 Karten des Stapels an, wählt 2 Karten davon aus und legt eine Karte oben auf den Stapel zurück.",
+   "bild": "charaktere/KitCarlson.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_KitCarlson.png"
+  },
+  {
+   "id": 7,
+   "schluessel": "LUCKY_DUKE",
+   "name_de": "Luky Duke",
+   "name_app_intern": "Luky Duke",
+   "leben": 4,
+   "beschreibung_de": "Jedes Mal, wenn er \"zieht\", deckt er die 2 obersten Karten auf und wählt eine aus.",
+   "bild": "charaktere/LuckyDuke.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_LuckyDuke.png"
+  },
+  {
+   "id": 8,
+   "schluessel": "PAUL_REGRET",
+   "name_de": "Paul Regret",
+   "name_app_intern": "Paul Regret",
+   "leben": 3,
+   "beschreibung_de": "Seine Mitspieler sehen ihn in einem um 1 vergrößerten Abstand.\nHat er außerdem eine \"Mustang\"-Karte vor sich ausliegen, gilt diese normal und vergrößert den Abstand auf insgesamt 2.",
+   "bild": "charaktere/PaulRegret.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_PaulRegret.png"
+  },
+  {
+   "id": 9,
+   "schluessel": "PEDRO_RAMIREZ",
+   "name_de": "Pedro Ramirez",
+   "name_app_intern": "Pedro Ramirez",
+   "leben": 4,
+   "beschreibung_de": "Anstatt seine erste Karte vom Nachziehstapel zu nehmen, darf er in Phase 1 die oberste Karte vom Ablagestapel auf die Hand nehmen.",
+   "bild": "charaktere/PedroRamirez.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_PedroRamirez.png"
+  },
+  {
+   "id": 10,
+   "schluessel": "ROSE_DOOLAN",
+   "name_de": "Rose Doolan",
+   "name_app_intern": "Rose Doolan",
+   "leben": 4,
+   "beschreibung_de": "Für sie verringert sich der Abstand zu ihren Mitspielern um 1.\nHat sie ein \"Fernrohr\" im Spiel, gilt dies normal und verringert den Abstand um insgesamt 2.",
+   "bild": "charaktere/RoseDoolan.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_RoseDoolan.png"
+  },
+  {
+   "id": 11,
+   "schluessel": "SID_KETCHUM",
+   "name_de": "Sid Ketchum",
+   "name_app_intern": "Sid Ketchum",
+   "leben": 4,
+   "beschreibung_de": "Er darf 2 Handkarten ablegen, um 1 Lebenspunkt zu erhalten (in seinem Zug oder \"in höchster Not\").",
+   "bild": "charaktere/SidKetchum.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_SidKetchum.png"
+  },
+  {
+   "id": 12,
+   "schluessel": "SLAB_THE_KILLER",
+   "name_de": "Slab the Killer",
+   "name_app_intern": "Slab The Killer",
+   "leben": 4,
+   "beschreibung_de": "Der andere Spieler braucht 2 *g_missed*, um seine BANG!-Karte abzuwehren.",
+   "bild": "charaktere/SlabtheKiller.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_SlabtheKiller.png"
+  },
+  {
+   "id": 13,
+   "schluessel": "SUZY_LAFAYETTE",
+   "name_de": "Suzy Lafayette",
+   "name_app_intern": "Suzy LaFayette",
+   "leben": 4,
+   "beschreibung_de": "Wenn sie am Ende einer Aktion keine Handkarten mehr hat, nimmt sie sich 1 Karte.",
+   "bild": "charaktere/SuzyLafayette.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_SuzyLafayette.png"
+  },
+  {
+   "id": 14,
+   "schluessel": "VULTURE_SAM",
+   "name_de": "Vulture Sam",
+   "name_app_intern": "Vulture Sam",
+   "leben": 4,
+   "beschreibung_de": "Immer wenn ein Charakter im Spiel ausgeschaltet wird, nimmt Sam dessen Karten auf die eigene Hand.",
+   "bild": "charaktere/VultureSam.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_VultureSam.png"
+  },
+  {
+   "id": 15,
+   "schluessel": "WILLY_THE_KID",
+   "name_de": "Willy the Kid",
+   "name_app_intern": "Willy The Kid",
+   "leben": 4,
+   "beschreibung_de": "Er darf in seiner Runde beliebig viele \"BANG!\"-Karten (*g_bang*) ausspielen.",
+   "bild": "charaktere/WillytheKid.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_WillytheKid.png"
+  },
+  {
+   "id": 16,
+   "schluessel": "APACHE_KID",
+   "name_de": "Apache Kid",
+   "name_app_intern": "Apache Kid",
+   "leben": 3,
+   "beschreibung_de": "Karten mit einem *g_tag_tepee*-Symbol, die von anderen ausgespielt werden, haben keine Wirkung auf ihn.",
+   "bild": "charaktere/ApacheKid.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_ApacheKid.png"
+  },
+  {
+   "id": 17,
+   "schluessel": "BELLE_STAR",
+   "name_de": "Belle Star",
+   "name_app_intern": "Belle Star",
+   "leben": 4,
+   "beschreibung_de": "In ihrem Zug haben alle offen ausliegenden Karten der anderen Spieler keine Wirkung.",
+   "bild": "charaktere/BelleStar.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_BelleStar.png"
+  },
+  {
+   "id": 18,
+   "schluessel": "BILL_NOFACE",
+   "name_de": "Bill Noface",
+   "name_app_intern": "Bill Noface",
+   "leben": 4,
+   "beschreibung_de": "In Phase 1 nimmt er eine Karte plus 1 weitere Karte für jede Verletzung (verlorenen Lebenspunkt *g_hp*), die er aktuell erlitten hat.",
+   "bild": "charaktere/BillNoface.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_BillNoface.png"
+  },
+  {
+   "id": 19,
+   "schluessel": "CHUCK_WENGAM",
+   "name_de": "Chuck Wengam",
+   "name_app_intern": "Chuck Wengam",
+   "leben": 4,
+   "beschreibung_de": "In seinem Zug kann er freiwillig 1 Lebenspunkt verlieren, um 2 Karten zu ziehen.",
+   "bild": "charaktere/ChuckWengam.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_ChuckWengam.png"
+  },
+  {
+   "id": 20,
+   "schluessel": "DOC_HOLYDAY",
+   "name_de": "Doc Holyday",
+   "name_app_intern": "Doc Holyday",
+   "leben": 4,
+   "beschreibung_de": "In seinem Zug darf er 2 beliebige Karten abwerfen, um einen *g_bang* zu spielen.",
+   "bild": "charaktere/DocHolyday.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_DocHolyday.png"
+  },
+  {
+   "id": 21,
+   "schluessel": "ELENA_FUENTE",
+   "name_de": "Elena Fuente",
+   "name_app_intern": "Elena Fuente",
+   "leben": 3,
+   "beschreibung_de": "Sie darf jede Karte von ihrer Hand als \"FEHLSCHUSS!\"-Karte (*g_missed*) ausspielen.",
+   "bild": "charaktere/ElenaFuente.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_ElenaFuente.png"
+  },
+  {
+   "id": 22,
+   "schluessel": "GREG_DIGGER",
+   "name_de": "Greg Digger",
+   "name_app_intern": "Greg Digger",
+   "leben": 4,
+   "beschreibung_de": "Immer wenn ein Charakter im Spiel ausgeschaltet wird, erhält Greg 2 Lebenspunkt zurück.",
+   "bild": "charaktere/GregDigger.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_GregDigger.png"
+  },
+  {
+   "id": 23,
+   "schluessel": "HERB_HUNTER",
+   "name_de": "Herb Hunter",
+   "name_app_intern": "Herb Hunter",
+   "leben": 4,
+   "beschreibung_de": "Immer wenn ein Charakter im Spiel ausgeschaltet wird, zieht er 2 Extrakarten.",
+   "bild": "charaktere/HerbHunter.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_HerbHunter.png"
+  },
+  {
+   "id": 24,
+   "schluessel": "JOSE_DELGADO",
+   "name_de": "Josè Delgado",
+   "name_app_intern": "Josè Delgado",
+   "leben": 4,
+   "beschreibung_de": "Bis zu 2 Mal darf er in seinem Zug eine Karte mit blauem Rand abwerfen, um 2 neue Karten zu nehmen.",
+   "bild": "charaktere/JoseDelgado.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_JoseDelgado.png"
+  },
+  {
+   "id": 25,
+   "schluessel": "MOLLY_STARK",
+   "name_de": "Molly Stark",
+   "name_app_intern": "Molly Stark",
+   "leben": 4,
+   "beschreibung_de": "Für jede Karte, die sie außerhalb ihres Zuges spielt, zieht sie 1 Karte, nachdem deren Aktion beendet ist.",
+   "bild": "charaktere/MollyStark.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_MollyStark.png"
+  },
+  {
+   "id": 26,
+   "schluessel": "PAT_BRENNAN",
+   "name_de": "Pat Brennan",
+   "name_app_intern": "Pat Brennan",
+   "leben": 4,
+   "beschreibung_de": "Er darf eine Karte nehmen, die offen vor einem anderen Spieler liegt.",
+   "bild": "charaktere/PatBrennan.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_PatBrennan.png"
+  },
+  {
+   "id": 27,
+   "schluessel": "PIXIE_PETE",
+   "name_de": "Pixie Pete",
+   "name_app_intern": "Pixie Pete",
+   "leben": 3,
+   "beschreibung_de": "In Phase 1 erhält er 3 Karten statt der üblichen 2.",
+   "bild": "charaktere/PixiePete.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_PixiePete.png"
+  },
+  {
+   "id": 28,
+   "schluessel": "SEAN_MALLORY",
+   "name_de": "Sean Mallory",
+   "name_app_intern": "Sean Mallory",
+   "leben": 3,
+   "beschreibung_de": "Am Ende seiner Runde kann er bis zu 10 Karten auf der Hand halten (statt der Anzahl von Lebenspunkten *g_hp*).",
+   "bild": "charaktere/SeanMallory.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_SeanMallory.png"
+  },
+  {
+   "id": 29,
+   "schluessel": "TEQUILA_JOE",
+   "name_de": "Tequila Joe",
+   "name_app_intern": "Tequila Joe",
+   "leben": 4,
+   "beschreibung_de": "Für jede \"Bier\"-Karte, die er ausspielt, erhält er 2 Lebenspunkte zurück statt 1.\nVon ähnlichen Karten wie dem \"Saloon\" erhält er nur 1 Lebenspunkt zurück.",
+   "bild": "charaktere/TequilaJoe.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_TequilaJoe.png"
+  },
+  {
+   "id": 30,
+   "schluessel": "VERA_CUSTER",
+   "name_de": "Vera Custer",
+   "name_app_intern": "Vera Custer",
+   "leben": 3,
+   "beschreibung_de": "Eine Runde lang erhält sie die Fähigkeit eines anderen Charakters ihrer Wahl, der sich im Spiel befindet.",
+   "bild": "charaktere/VeraCuster.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_VeraCuster.png"
+  },
+  {
+   "id": 31,
+   "schluessel": "CLAUS_THE_SAINT",
+   "name_de": "Claus the Saint",
+   "name_app_intern": "Claus The Saint",
+   "leben": 3,
+   "beschreibung_de": "Er zieht eine Karte mehr als die Anzahl der Spieler, behält 2 und gibt 1 Karte an jeden anderen Spieler weiter.",
+   "bild": "charaktere/ClausTheSaint.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_ClausTheSaint.png"
+  },
+  {
+   "id": 32,
+   "schluessel": "JOHNNY_KISCH",
+   "name_de": "Johnny Kisch",
+   "name_app_intern": "Johnny Kisch",
+   "leben": 4,
+   "beschreibung_de": "Jedes Mal, wenn er eine Karte ausspielt, werden alle anderen Karten mit derselben Bezeichnung abgeworfen.",
+   "bild": "charaktere/JohnnyKisch.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_JohnnyKisch.png"
+  },
+  {
+   "id": 33,
+   "schluessel": "UNCLE_WILL",
+   "name_de": "Uncle Will",
+   "name_app_intern": "Uncle Will",
+   "leben": 4,
+   "beschreibung_de": "Einmal in seinem Zug kann er eine beliebige Karte als GENERAL STORE ausspielen.",
+   "bild": "charaktere/UncleWill.png",
+   "bild_klein": "grafiken/_encyclopedia_personaggio_UncleWill.png"
+  }
+ ]
+}

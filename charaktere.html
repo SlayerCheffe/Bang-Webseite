@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BANG! – Charaktere</title>
+<link rel="icon" type="image/svg+xml" href="icons/bang.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+<div class="pagewrap">
+  <div class="pagehead"><a class="backlink" href="index.html" data-back-link>← Zurück</a><h1 class="bang">Charaktere</h1></div>
+  <p class="small">Zum Vergrößern einen Charakter anklicken. Ohne Dodge City sind nur die ersten 16 im Spiel.</p>
+  <div class="cgrid" id="grid"></div>
+</div>
+<script src="common.js"></script>
+<script src="ui.js"></script>
+<script>
+B.ready.then(() => B.charGrid(document.getElementById('grid'), { pick: false, onlyInfo: true }));
+</script>
+</body>
+</html>
