@@ -1,6 +1,19 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "historie": [
+    {
+      "version": "1.2",
+      "datum": "21.12.2026",
+      "aenderungen": [
+        "Einzelspieler-Webseite jetzt im Querformat (iPhone-Safari) mit Tischansicht wie im Original-iPad-Spiel: Sektoren auf Filz, ausgeschnittene Charaktere, Kartenfächer, ausgelegte Karten nebeneinander neben dem Charakter, Stapel und Ablage in der Mitte",
+        "Energieanzeige am Charakter: ein eigener durchgezogener Strich pro Leben, klar voneinander getrennt",
+        "Eigene Handkarten größer, angetippte Karte noch größer; Karten ansehen geht auch während der Züge der Gegner",
+        "Hervorhebung: Spieler am Zug (auch Computer) größer mit hellem Sektor, Interaktionspartner etwas größer mit orangem Schein; die anderen bleiben erkennbar",
+        "Rollen-Vermutung: anderen Charakter antippen und Sheriff, Hilfssheriff, Outlaw oder Kopfgeldjäger als Vermutung markieren; Anzeige mit ? am Charakter",
+        "Im Hochformat erscheint der Hinweis „Bitte das Handy drehen“",
+        "Fernseher- und Handy-Ansicht des Servers unverändert; Fernseher im neuen Stil ist als Wunsch notiert"
+      ]
+    },
     {
       "version": "1.1",
       "datum": "21.12.2026",

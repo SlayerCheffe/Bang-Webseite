@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="BANG!">
 <meta name="theme-color" content="#1d3b22">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tisch.css">
 <style>
   body.handy { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
   #menuBtn { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; z-index: 60; padding: .35em .8em; font-size: 20px; }
@@ -30,17 +31,17 @@
 <body class="handy">
 <button id="menuBtn" class="grey" style="display:none" title="Menü">☰</button>
 <div class="hwrap" id="start"></div>
-<div class="hwrap" id="app" style="display:none"><div class="box">Verbinde …</div></div>
-<div class="bottombar" id="bar" style="display:none"></div>
+<div id="board" style="display:none"></div>
+<div id="rotate"><div class="ic">⟳</div><div>Bitte das Handy drehen.<br>BANG! wird im Querformat gespielt.</div></div>
 <script src="common.js"></script>
 <script src="ui.js"></script>
 <script src="spiel.js"></script>
 <script src="webshim.js"></script>
-<script src="handy.js"></script>
+<script src="tisch.js"></script>
 <script>
 (function () {
   const W = window.BangWeb;
-  const startEl = document.getElementById('start'), appEl = document.getElementById('app'), menuBtn = document.getElementById('menuBtn');
+  const startEl = document.getElementById('start'), appEl = document.getElementById('board'), menuBtn = document.getElementById('menuBtn');
   const SPEED_NAMES = ['sehr langsam', 'langsam', 'normal', 'schnell', 'sehr schnell'];
   let ver = null, overShown = false;
   fetch('version.json').then(r => r.json()).then(v => { ver = v; const e = document.getElementById('verno'); if (e) e.textContent = v.version; }).catch(() => {});
@@ -53,7 +54,7 @@
   function showStart() {
     W.stop(); overShown = false;
     appEl.style.display = 'none'; menuBtn.style.display = 'none'; startEl.style.display = '';
-    document.getElementById('bar').style.display = 'none';
+    document.body.classList.remove('playing'); if (window.BangBoard) BangBoard.reset();
     const s = W.settings;
     const chName = () => (s.char && B.chars[s.char]) ? B.chars[s.char].name_de : 'Zufall';
     startEl.innerHTML = `<div class="box"><h1 class="bang" style="font-size:56px;text-align:center">BANG!</h1>
@@ -78,7 +79,7 @@
     $('sName').oninput = e => { s.name = e.target.value; W.save(); };
     $('bChar').onclick = () => B.pickChar({ allowed: W.allowed(), taken: [], current: s.char, onPick: (k) => { s.char = k; W.save(); $('bChar').textContent = 'Charakter: ' + chName(); } });
     $('lHist').onclick = (e) => { e.preventDefault(); showHistory(); };
-    $('bStart').onclick = () => { s.name = ($('sName').value || '').trim() || 'Du'; W.save(); startEl.style.display = 'none'; appEl.style.display = ''; menuBtn.style.display = ''; W.start(); };
+    $('bStart').onclick = () => { s.name = ($('sName').value || '').trim() || 'Du'; W.save(); startEl.style.display = 'none'; appEl.style.display = ''; menuBtn.style.display = ''; document.body.classList.add('playing'); W.start(); BangBoard.render(); };
   }
   menuBtn.onclick = () => {
     const m = B.modal(`<h2>Menü</h2><div class="mbtns" style="flex-direction:column;align-items:stretch">
