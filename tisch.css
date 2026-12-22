@@ -281,3 +281,7 @@ html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
 /* Version 1.4: Erklärung zum Stern am linken Rand, senkrecht, stört nichts */
 #board .legend { writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); font-size: calc(var(--u) * 2.1); padding: 8px 1px; z-index: 1; opacity: .85; }
+
+/* Version 1.5: eigene ausgelegte Karten direkt über den Handkarten, Umschalter auf große Ansicht */
+#board .mylbl { position: absolute; z-index: 4; font-size: calc(var(--u) * 2); padding: .15em .7em; border-radius: 99px; background: #0009; color: #ffe9b8; border: 2px solid #ffd34d; cursor: pointer; }
+#board .mytable[hidden] { display: none; }

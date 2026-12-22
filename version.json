@@ -1,6 +1,14 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "historie": [
+    {
+      "version": "1.6",
+      "datum": "22.12.2026",
+      "aenderungen": [
+        "Webseite: deine ausgelegten Karten liegen direkt über deinen Handkarten (nicht mehr mitten im Feld, das wie ein Gegnerplatz aussah) mit der Beschriftung „Vor dir“",
+        "Webseite: Umschalter „Vor dir“ / „Handkarten“ neben „Zug beenden“ zeigt anstelle der Handkarten deine ausgelegten Karten groß; auch dort lassen sich Karten antippen und spielen"
+      ]
+    },
     {
       "version": "1.5",
       "datum": "22.12.2026",

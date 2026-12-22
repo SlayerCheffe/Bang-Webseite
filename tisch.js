@@ -237,16 +237,19 @@
       <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
       ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
     const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
-    const mth = L.mt * u, mtBottom = hBottom - hh * 1.45 - u * 2.4;   // über der angehobenen Handkarte: nichts wird verdeckt
+    const mth = L.mt * u, mtBottom = hBottom - hh - u * 0.9;   // direkt über den Handkarten; „Vor dir“ schaltet die Handkarten-Reihe auf diese Karten um
     const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2, pilesLeft = rc.x - L.pile * u - u * 1.5;
     const mtRight = (mtBottom - mth < pilesBottom) ? Math.min(mx - Pm * 0.3, pilesLeft - u) : mx - Pm * 0.3;
     h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
-    h += `<div class="mytable" id="mytable" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
+    if (ui.showTbl && !me.table.length) ui.showTbl = false;
+    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth - u * 3.5).toFixed(1)}px">Vor dir ▸ groß</button>`;
+    h += `<div class="mytable" id="mytable" ${ui.showTbl ? 'hidden' : ''} style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
     h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh * 1.45 - u * 2).toFixed(1)}px;height:${(hh * 1.45 + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
     // Knöpfe unten rechts
     const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
     h += `<div class="ctl" style="right:${(F.r + u * 1.2).toFixed(1)}px;bottom:${(F.b + u * 1.2).toFixed(1)}px">`;
     if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice' && req.purpose !== 'drawpile')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
+    if (me.table.length || ui.showTbl) h += `<button class="grey" id="tblBtn">${ui.showTbl ? '✋ Handkarten' : '🂠 Vor dir'}</button>`;
     if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
@@ -284,10 +287,11 @@
     if (km) mcw = Math.max(u * 6, Math.min(mcw, (mtRight - hLeft - 4 - (km - 1) * gap - extra) / km));
     mt.style.setProperty('--mcw', mcw.toFixed(1) + 'px'); mt.style.setProperty('--mov', gap.toFixed(1) + 'px'); mt.style.setProperty('--gapx', extra.toFixed(1) + 'px');
     const hand = document.getElementById('handin'), hr = document.getElementById('handrow');
-    const k = S.hand.length, cw = hh * 0.753, avail = hRight - hLeft - 8;
+    const shown = ui.showTbl ? me.table : S.hand;
+    const k = shown.length, cw = hh * 0.753, avail = hRight - hLeft - 8;
     const step = k > 1 ? Math.max(cw * 0.3, Math.min(cw * 1.04, (avail - cw) / (k - 1))) : cw;
     hand.style.setProperty('--ov', (cw - step).toFixed(1) + 'px');
-    for (const c of S.hand) {
+    for (const c of shown) {
       const e = B.card(c); hideIf(e, c.id);
       if (moveFor(c.id)) e.classList.add('playable');
       if (hintCard(c.id)) e.classList.add('hint');
@@ -458,6 +462,9 @@
     document.querySelectorAll('#board .opt .cardslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.card))));
     const dc = q('sheetCard'); if (dc) { const c = S.hand.concat(S.players[S.me].table).find(x => x.id === ui.sel); if (c) dc.appendChild(B.card(c)); }
     if (q('roleBtn')) q('roleBtn').onclick = showRole;
+    const flipTbl = () => { ui.showTbl = !ui.showTbl; ui.sel = null; render(); };
+    if (q('tblBtn')) q('tblBtn').onclick = flipTbl;
+    if (q('tblLbl')) q('tblLbl').onclick = flipTbl;
     document.querySelectorAll('#board .ts.opp, #board .tvo').forEach(e => e.onclick = () => { const i = +e.dataset.p; if (S.players[i]) { ui.guessFor = i; render(); } });
     const felt = root.querySelector('.felt'); if (felt) felt.onclick = () => { if (ui.sel != null) { ui.sel = null; render(); } };
     document.querySelectorAll('#board [data-info]').forEach(b => b.onclick = (ev) => {
