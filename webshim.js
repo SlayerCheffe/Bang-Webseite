@@ -11,7 +11,7 @@
   let game = null, me = -1, listeners = [], timer = null;
   const SAVE_KEY = 'bangWebSave';
   const settings = Object.assign({ name: '', ais: 3, dodge: false, easy: false, confirm: false, speed: 2, char: null,
-    hard: false, manualDraw: false, info: true, marker: 1, sound: true, music: true }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
+    hard: false, manualDraw: false, info: true, marker: 1, sound: true, music: true, bubbles: true, tour: '' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
   function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* */ } }
 
   // ---- Autosave im Browser (localStorage); ein Spiel ohne Speicher läuft einfach weiter ----
@@ -20,12 +20,36 @@
   function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ } }
   let mode = { kind: 'normal' };   // normal | practice (role)
 
+  // ---- Statistik, Erfolge und Turnier (bleiben im Browser) ----
+  const X = window.BangX;
+  const readJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } };
+  const stats = () => readJson('bangStats', { games: [], ach: {} });
+  const tour = () => readJson('bangTour', null);
+  function setTour(t) { t ? writeJson('bangTour', t) : (() => { try { localStorage.removeItem('bangTour'); } catch (e) { /* */ } })(); }
+  let lastEarned = [];
+  function record() {
+    if (mode.kind !== 'normal' || !game || !game.over || game._recorded) return;
+    game._recorded = true;
+    const v = game.playerView(me), st = stats();
+    st.games = st.games.concat(X.records(v)).slice(-500);
+    lastEarned = [];
+    for (const [name, ids] of Object.entries(X.earnedIn(v))) {
+      const have = st.ach[name] || [];
+      for (const id of ids) if (!have.includes(id)) { have.push(id); lastEarned.push(X.ACHIEVEMENTS.find(a => a[0] === id)[1]); }
+      st.ach[name] = have;
+    }
+    writeJson('bangStats', st);
+    const t = tour();
+    if (t && !t.done) { X.addRound(t, v); setTour(t); }
+  }
+
   function view() {
     if (!game || me < 0) return null;
     const v = game.playerView(me);
     v.speed = settings.speed; v.confirmAI = game.confirmAI; v.mode = 'handy';
     v.ackMe = !!(game.ack && game.ack.need.has(KEY));
-    v.mode2 = mode.kind; v.practiceRole = mode.role || null; v.started = started;
+    v.bubbles = settings.bubbles !== false; v.mode2 = mode.kind; v.practiceRole = mode.role || null; v.started = started;
     return v;
   }
   function push() { timer = null; const v = view(); if (v) for (const f of listeners.slice()) { try { f(v); } catch (e) { console.error(e); } } }
@@ -42,7 +66,11 @@
       case '/api/answer': return game.answer(me, body.id, body.answer) ? ok() : fail('Diese Eingabe ist gerade nicht möglich.');
       case '/api/hint': { let h = null; try { h = hintFor(game, me); } catch (e) { console.error(e); } return h ? ok(h) : fail('Gerade musst du nichts entscheiden.'); }
       case '/api/ack': game.ackFrom(KEY, body.id); return ok();
+      case '/api/pause': game.setPaused(body.on); return ok();
+      case '/api/turbo': game.setTurbo(body.on); return ok();
+      case '/api/skip': return game.fastForward() ? ok() : fail('Überspringen geht erst, wenn du ausgeschieden bist.');
       case '/api/setup':
+        if (body.bubbles != null) { settings.bubbles = !!body.bubbles; save(); }
         if (body.speed != null) { settings.speed = Math.max(0, Math.min(4, body.speed | 0)); game.setSpeed(SPEED_F[settings.speed]); save(); }
         if (body.hard != null) { settings.hard = !!body.hard; game.hard = settings.hard; save(); }
         if (body.manualDraw != null) { settings.manualDraw = !!body.manualDraw; game.manualDraw = settings.manualDraw; save(); }
@@ -62,7 +90,7 @@
     game.ackKeys = () => [KEY];
     me = game.players.find(p => p.token === KEY).i;
     game.on('change', schedule);
-    game.on('over', () => clearSave());
+    game.on('over', () => { clearSave(); record(); });
     if (mode.kind === 'normal') game.onSave = (snap) => writeSave(snap, { opts: { confirmAI: game.confirmAI, hard: game.hard, manualDraw: game.manualDraw, notices: true }, name: settings.name });
     started = false;
     push();
@@ -73,7 +101,14 @@
     return { seats, dodgeCity: settings.dodge, easy: settings.easy, confirmAI: settings.confirm, notices: true, hard: settings.hard, manualDraw: settings.manualDraw };
   }
   // Das Spiel wird nur vorbereitet; erst begin() (Knopf „Los geht’s“) lässt es laufen
-  function start() { attach(gameOptsFromSettings(), { kind: 'normal' }); }
+  function start() {
+    const opts = gameOptsFromSettings();
+    if (settings.tour !== '') {
+      const t = tour();
+      if (!t || t.done || !X.fits(t, opts.seats.map(s => s.name))) setTour(X.newTournament(+settings.tour));
+    } else setTour(null);
+    attach(opts, { kind: 'normal' });
+  }
   function begin() {
     if (!game || started) return; started = true;
     game.run(resumeFlag).catch(e => { console.error(e); });
@@ -99,5 +134,5 @@
   }
   function guide(v) { return mode.kind === 'practice' && window.BangUebung ? window.BangUebung.guideText(mode.role, v, (t) => B.types[t] && B.types[t].schluessel) : ''; }
   function allowed() { return settings.dodge ? Object.keys(CHARS) : BASE_CHARS.slice(); }
-  window.BangWeb = { settings, save, start, begin, stop, resume, hasSave, clearSave, practice, restart, guide, mode: () => mode, allowed, isRunning: () => !!game, view, _test: { game: () => game, push } };
+  window.BangWeb = { stats, tour, setTour, earned: () => lastEarned, settings, save, start, begin, stop, resume, hasSave, clearSave, practice, restart, guide, mode: () => mode, allowed, isRunning: () => !!game, view, _test: { game: () => game, push } };
 })();

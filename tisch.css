@@ -285,3 +285,12 @@ html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /* Version 1.5: eigene ausgelegte Karten direkt über den Handkarten, Umschalter auf große Ansicht */
 #board .mylbl { position: absolute; z-index: 4; font-size: calc(var(--u) * 2); padding: .15em .7em; border-radius: 99px; background: #0009; color: #ffe9b8; border: 2px solid #ffd34d; cursor: pointer; }
 #board .mytable[hidden] { display: none; }
+
+/* Lebenszahl an jeder Energieleiste */
+#board .ts .lz { position: absolute; left: calc(var(--f,1) * var(--P) * .46); top: calc(var(--P) * .31); transform: translate(-50%, -50%); padding: 0 .35em; border-radius: 4px; background: #08200d; border: 1px solid #7ee05a; color: #fff; font-weight: 800; font-size: max(11px, calc(var(--P) * .09)); line-height: 1.35; white-space: nowrap; z-index: 7; }
+#board .ts.me .lz { left: calc(var(--P) * .46); top: calc(var(--P) * .2); }
+#board .tvlz { font-size: 13px; color: #fff; }
+#board .skipbar { position: absolute; z-index: 12; display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+#board .skipbar button { font-size: calc(var(--u) * 3); padding: 0 calc(var(--u) * 1.8); height: calc(var(--u) * 7.5); white-space: nowrap; }
+#board #turboBtn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#board #turboBtn.on { background: #ffd34d; color: #2a1a05; }

@@ -17,7 +17,9 @@
   const freshUi = () => ({ guess: {}, guessFor: null, sel: null, reqId: null, picks: [], hint: null, msg: '', abOpen: false, handScroll: 0,
     fxSeq: -1, act: null, actTimer: 0, hidden: new Set(), discUnder: null, textScroll: 0, text: false });
   let ui = freshUi();
-  const WS = () => (window.BangWeb && BangWeb.settings) || {};
+  // Fernseher: nur zuschauen. Alle Spieler sitzen wie Gegner am Tisch, keine eigenen Karten und Knöpfe; Töne kommen aus tv.js.
+  const SPEC = !!window.BangSpectator;
+  const WS = () => (window.BangWeb && BangWeb.settings) || (SPEC ? { marker: 1, info: true } : {});
   // ---------- Töne und Musik (Web Audio: nach dem ersten Antippen erlaubt auch Safari das Abspielen) ----------
   let actx = null, gainMain = null, musicSrc = null, boardOn = false;
   const bufs = {};
@@ -86,7 +88,7 @@
   function pname(i) { return i === S.me ? 'dich selbst' : S.players[i].name; }
   function hintCard(id) { return !!(ui.hint && ui.hint.cardIds && ui.hint.cardIds.includes(id)); }
   function hintOpt(id) { return !!(ui.hint && ui.hint.optionIds && ui.hint.optionIds.includes(id)); }
-  function others() { const N = S.players.length, a = []; for (let k = 1; k < N; k++) a.push(S.players[(S.me + k) % N]); return a; }
+  function others() { const N = S.players.length, a = []; for (let k = 1; k < N; k++) a.push(S.players[(S.me + k) % N]); if (SPEC) a.push(S.players[S.me]); return a; }
   function roleImg(r) { return `assets/grafik/_encyclopedia_neutro_${B.ROLE_IMG[r]}.png`; }
   function statusText() {
     const req = S.request, turnP = S.players[S.turn];
@@ -179,7 +181,7 @@
       outl += `<path d="${d}"/>`;
       segs += `<path class="${j < life ? 'on' : 'off'}" d="${d}"/>`;
     }
-    return `<svg class="arc" viewBox="0 0 100 30" aria-hidden="true"><g class="ol">${outl}</g><g class="sg">${segs}</g></svg>`;
+    return `<span class="lz">${life}/${max}</span><svg class="arc" viewBox="0 0 100 30" aria-hidden="true"><g class="ol">${outl}</g><g class="sg">${segs}</g></svg>`;
   }
   // Handkarten der anderen als Fächer (Rückseiten)
   function fanHtml(n) {
@@ -209,7 +211,8 @@
     // Gegner
     const P = L.P * u;
     opp.forEach((q, j) => {
-      const sl = L.s[j] || L.s[L.s.length - 1];
+      const own = SPEC && q.i === S.me;   // Fernseher: Spieler 1 sitzt unten rechts
+      const sl = own ? [L.me[0], .735, -1, -1] : (L.s[j] || L.s[L.s.length - 1]);
       const d = S.dist[q.i];
       const cls = [q.i === active ? 'turn big' : (partners.has(q.i) ? 'part' : ''), S.pending && S.pending.p === q.i ? 'wait' : '', q.alive ? '' : 'dead',
         ui.hint && ui.hint.target === q.i ? 'hint' : ''].join(' ');
@@ -231,6 +234,7 @@
     h += `<div class="banner ${req && !S.over ? 'mine' : ''}" id="banner" style="left:${X(L.ban).toFixed(1)}px;top:${F.t.toFixed(1)}px"><b>${statusText()}</b><span>${esc(last)}</span></div>`;
     // Ich: Charakter rechts, Handkarten links daneben, ausgelegte Karten darüber (wie im Original)
     const Pm = L.me[2] * u, mx = X(L.me[0]), my = Y(L.me[1]);
+    if (SPEC) { h += overlays(); tbl().innerHTML = h; fillCommon(disc, opp); return; }
     h += `<div class="ts me ${S.me === active ? 'turn big' : (partners.has(S.me) ? 'part' : '')} ${me.alive ? '' : 'dead'}" data-t="-1" data-f="-1" style="left:${mx.toFixed(1)}px;top:${my.toFixed(1)}px;--P:${Pm.toFixed(1)}px"><div class="sin">
       <img class="char${me.alive ? '' : ' tomb'}" src="${me.alive ? B.portrait(me.char) : 'assets/charaktere/grabstein.png'}" alt="">
       ${!S.easy && me.alive && me.char === 'JOURDONNAIS' ? '<span class="vbar" title="Jourdonnais hat von vornherein ein Fass">Fass</span>' : ''}
@@ -253,6 +257,7 @@
     if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
+    if (S.canSkip) h += `<div class="skipbar" style="right:${Math.max(u, F.W - mx - Pm * .45).toFixed(1)}px;top:${(my - Pm * .9).toFixed(1)}px">${skipHtml()}</div>`;
     h += selBar(hBottom - hh * 1.45 - u * 2, hLeft, u);
     if (WS().marker !== 2 && WS().marker !== 3 && (me.table.some(c => c.fresh))) h += `<div class="legend" style="left:${(F.x + u * 0.4).toFixed(1)}px;top:${(F.y + F.h * 0.5).toFixed(1)}px">★ = erst ab deiner nächsten Runde einsetzbar</div>`;
     h += guideHtml();
@@ -261,12 +266,7 @@
     tbl().innerHTML = h;
 
     // Karten einsetzen
-    const pd = document.getElementById('pDeck'); if (pd) pd.appendChild(B.card(null));
-    const pdi = document.getElementById('pDisc'); if (pdi && disc) { const e = B.card(disc); B.attachBig(e, () => disc, () => 'Oberste Karte des Ablagestapels'); pdi.appendChild(e); }
-    opp.forEach(q => {
-      const box = root.querySelector(`[data-tc="${q.i}"]`);
-      for (const c of q.table) { const e = B.card(c); hideIf(e, c.id); B.attachBig(e, () => c, () => `Liegt vor ${q.name}` + (c.fresh ? ' – grüne Karte: erst ab seinem nächsten Zug einsetzbar' : '')); box.appendChild(e); }
-    });
+    fillCommon(disc, opp);
     const mt = document.getElementById('mytable');
     const mk3 = WS().marker === 3;
     const tableCards = mk3 ? me.table.filter(c => !c.fresh).concat(me.table.filter(c => c.fresh)) : me.table;
@@ -301,6 +301,14 @@
     }
     hr.scrollLeft = hr.scrollWidth;
   }
+  function fillCommon(disc, opp) {
+    const pd = document.getElementById('pDeck'); if (pd) pd.appendChild(B.card(null));
+    const pdi = document.getElementById('pDisc'); if (pdi && disc) { const e = B.card(disc); B.attachBig(e, () => disc, () => 'Oberste Karte des Ablagestapels'); pdi.appendChild(e); }
+    opp.forEach(q => {
+      const box = root.querySelector(`[data-tc="${q.i}"]`);
+      for (const c of q.table) { const e = B.card(c); hideIf(e, c.id); B.attachBig(e, () => c, () => `Liegt vor ${q.name}` + (c.fresh ? ' – grüne Karte: erst ab seinem nächsten Zug einsetzbar' : '')); box.appendChild(e); }
+    });
+  }
   function hideIf(e, id) { if (ui.hidden.has(id)) e.style.visibility = 'hidden'; }
 
   // ---------- Hochformat: Textversion zum Weiterspielen ----------
@@ -314,7 +322,9 @@
     const r = m ? m[1] : x;
     return r.length > 110 ? r.slice(0, 107) + '…' : r;
   }
-  function lifeTxt(p) { let s = ''; for (let j = 0; j < p.maxLife; j++) s += `<i class="${j < p.life ? 'on' : ''}"></i>`; return `<span class="tl">${s}</span>`; }
+  // nach dem eigenen Ausscheiden: Rest überspringen oder (gedrückt halten) sehr schnell zusehen
+  function skipHtml() { return `<button class="grey" id="skipBtn">Rest überspringen</button><button class="grey${S.turbo ? ' on' : ''}" id="turboBtn">⏩ Halten: schnell</button>`; }
+  function lifeTxt(p) { let s = ''; for (let j = 0; j < p.maxLife; j++) s += `<i class="${j < p.life ? 'on' : ''}"></i>`; return `<span class="tl">${s}</span> <b class="tvlz">${p.life}/${p.maxLife}</b>`; }
   function renderText() {
     const me = S.players[S.me], req = S.request, opp = others();
     const turnP = S.players[S.turn];
@@ -341,6 +351,7 @@
     }
     h += '</div>';
     const abs = req && req.type === 'turn' ? req.moves.filter(m => m.act === 'ability') : [];
+    if (S.canSkip) h += `<div class="tvbtns">${skipHtml()}</div>`;
     h += '<div class="tvbtns">';
     if (req && (req.type === 'turn' || (req.type === 'choose' && req.purpose !== 'notice' && req.purpose !== 'drawpile')) && !S.over) h += '<button class="hintbtn" id="hintBtn">💡 Tipp</button>';
     if (abs.length) h += '<button class="grey" id="abBtn">Fähigkeit</button>';
@@ -462,6 +473,7 @@
     document.querySelectorAll('#board .opt .cardslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.card))));
     const dc = q('sheetCard'); if (dc) { const c = S.hand.concat(S.players[S.me].table).find(x => x.id === ui.sel); if (c) dc.appendChild(B.card(c)); }
     if (q('roleBtn')) q('roleBtn').onclick = showRole;
+    if (q('skipBtn')) q('skipBtn').onclick = () => B.post('/api/skip').catch(() => {});
     const flipTbl = () => { ui.showTbl = !ui.showTbl; ui.sel = null; render(); };
     if (q('tblBtn')) q('tblBtn').onclick = flipTbl;
     if (q('tblLbl')) q('tblLbl').onclick = flipTbl;
@@ -597,7 +609,7 @@
     }
   }
 
-  function isText() { return root.clientWidth < root.clientHeight * 1.1; }
+  function isText() { return !SPEC && root.clientWidth < root.clientHeight * 1.1; }
   function render() {
     if (!S || S.kind !== 'game' || S.me == null) return;
     if (ui.text) ui.textScroll = root.scrollTop;
@@ -609,7 +621,7 @@
     document.body.classList.remove('mk1', 'mk2', 'mk3'); document.body.classList.add('mk' + (WS().marker || 1));
     if (ui.text) renderText(); else renderTable();
     bind();
-    B.renderAck(S, { onOk: (id) => B.post('/api/ack', { id }).catch(() => {}) });
+    if (!SPEC) B.renderAck(S, { onOk: (id) => B.post('/api/ack', { id }).catch(() => {}) });
   }
 
   // ---------- Animationen ----------
@@ -639,7 +651,7 @@
     return o;
   }
   function seatRect(i) {
-    if (i === S.me) return rect(root.querySelector('.ts.me .char')) || rect(root.querySelector('#handrow'));
+    if (!SPEC && i === S.me) return rect(root.querySelector('.ts.me .char')) || rect(root.querySelector('#handrow'));
     const e = root.querySelector(`.ts[data-p="${i}"]`); if (!e) return null;
     return rect(e.querySelector('.fan')) || rect(e.querySelector('.char'));
   }
@@ -737,6 +749,13 @@
     layoutStage(tFly());
   }
 
+  // „Beschleunigen“: solange gedrückt. Der Knopf wird dabei neu gezeichnet, darum hängen die Ereignisse am Fenster.
+  let turboOn = false;
+  const turbo = (on) => { if (turboOn === on) return; turboOn = on; B.post('/api/turbo', { on }).catch(() => {}); };
+  root.addEventListener('pointerdown', (e) => { if (e.target.id === 'turboBtn') { e.preventDefault(); turbo(true); } });
+  for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, () => turbo(false));
+  root.addEventListener('contextmenu', (e) => { if (e.target.id === 'turboBtn') e.preventDefault(); });
+
   // Neuer Zustand: Ereignisse auswerten, neu zeichnen, dann Animationen starten
   function onState(s) {
     const prev = S;
@@ -746,17 +765,17 @@
     if (!prev || prev.kind !== 'game' || s.kind !== 'game' || ui.fxSeq < 0) { S = s; ui.fxSeq = top; clearFx(); ui.hidden.clear(); if (root.style.display !== 'none') render(); return; }
     const evs = fx.filter(f => f.seq > ui.fxSeq);
     ui.fxSeq = top;
-    if (!document.hidden) { let k = 0; for (const f of evs) { if (f.sound) { const d = Math.min(k, 4) * 90; k++; setTimeout(() => playSound(f.sound), d); } } }
+    if (!document.hidden && !s.skipping) { let k = 0; for (const f of evs) { if (f.sound) { const d = Math.min(k, 4) * 90; k++; setTimeout(() => playSound(f.sound), d); } } }
     for (const f of evs) {
       if (f.kind !== 'visit' && f.from != null && f.to != null && f.from !== f.to) {
         ui.act = { from: f.from, to: f.to, t: Date.now() };
         clearTimeout(ui.actTimer); ui.actTimer = setTimeout(() => { if (S) render(); }, 3100);
       }
     }
-    const animate = root.style.display !== 'none' && !ui.text && !isText() && !document.hidden;
+    const animate = root.style.display !== 'none' && !ui.text && !isText() && !document.hidden && !s.skipping;
     const snap = animate ? snapshot() : null;
     S = s;
-    if (!animate) { if (root.style.display !== 'none') render(); return; }
+    if (!animate) { if (s.skipping) { clearFx(); ui.hidden.clear(); } if (root.style.display !== 'none') render(); return; }
     if (S.discard && (!prev.discard || prev.discard.id !== S.discard.id)) ui.discUnder = prev.discard;
     // Karten, die in der Mitte gezeigt werden, und neu gezogene eigene Karten erst nach der Animation einblenden
     const shows = [], received = new Set();
@@ -801,16 +820,17 @@
     }
     // Ziehen: Karten fliegen vom Ziehstapel zur Hand
     const deckR = rect(root.querySelector('#pDeck .card')) || snap.deck;
+    if (S.bubbles) window.BangX.speak(evs, S.players, (i) => (!SPEC && i === S.me ? null : seatRect(i)));
     drawnMine.forEach((c, k) => { const e = root.querySelector(`#handin .card[data-id="${c.id}"]`); flyCard(c, deckR, rect(e), k * 140, true); });
     for (const q of S.players) {
-      if (q.i === S.me) continue;
+      if (!SPEC && q.i === S.me) continue;
       const p0 = prev.players[q.i]; if (!p0) continue;
       const dh = q.hand - p0.hand;
       if (dh > 0 && !received.has(q.i)) for (let k = 0; k < Math.min(dh, 4); k++) flyCard(null, deckR, seatRect(q.i), k * 140, false, fcw);
       if (q.life !== p0.life && q.alive) { const d = q.life - p0.life, qi = q.i; setTimeout(() => bubble(qi, (d > 0 ? '+' : '−') + Math.abs(d) + ' ❤', d > 0 ? 'plus' : 'minus'), vd(qi) + 120); }
     }
     const m0 = prev.players[S.me], m1 = S.players[S.me];
-    if (m0 && m1.life !== m0.life && m1.alive) { const d = m1.life - m0.life; setTimeout(() => bubble(S.me, (d > 0 ? '+' : '−') + Math.abs(d) + ' ❤', d > 0 ? 'plus' : 'minus'), vd(S.me) + 120); }
+    if (!SPEC && m0 && m1.life !== m0.life && m1.alive) { const d = m1.life - m0.life; setTimeout(() => bubble(S.me, (d > 0 ? '+' : '−') + Math.abs(d) + ' ❤', d > 0 ? 'plus' : 'minus'), vd(S.me) + 120); }
   }
   function stageRect() { const g = stageGeo(); return { left: g.x - g.cw / 2, top: g.y - g.cw * 0.66, width: g.cw, height: g.cw * 1.33 }; }
 
@@ -818,6 +838,6 @@
   let rsz = 0;
   window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S && root.style.display !== 'none') { clearFx(); ui.hidden.clear(); render(); } }, 120); });
   root.addEventListener('scroll', () => { if (ui.text) ui.textScroll = root.scrollTop; }, { passive: true });
-  B.ready.then(() => B.listen('', onState));
-  window.BangBoard = { _drag: () => drag, render, audio: { unlock: audioUnlock, sync: audioSync, play: playSound, on(v) { boardOn = !!v; audioSync(); } }, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
+  if (!SPEC) B.ready.then(() => B.listen('', onState));
+  window.BangBoard = { update(v) { onState(Object.assign({}, v, { me: 0, hand: [], request: null, inRange: {}, dist: {}, canSkip: false })); }, _drag: () => drag, render, audio: { unlock: audioUnlock, sync: audioSync, play: playSound, on(v) { boardOn = !!v; audioSync(); } }, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
 })();

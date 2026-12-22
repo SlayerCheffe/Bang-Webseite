@@ -63,6 +63,8 @@ const EXTRA_DISCARD = ['WHISKY', 'TEQUILA', 'BRAWL', 'SPRINGFIELD', 'RAG_TIME'];
 const SYMBOL_NAMES = { glueck: 'Glück', dynamit: 'Dynamit', tipi: 'Tipi' };
 
 class GameOver extends Error {}
+// Karten, die gezielt einen Gegner treffen (Turnier: „Schießkarten“)
+const SHOOT_CARDS = ['BANG', 'PUNCH', 'SPRINGFIELD', 'KNIFE', 'DERRINGER', 'PEPPERBOX', 'BUFFALO_RIFLE'];
 
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -119,6 +121,8 @@ class Game extends EventEmitter {
     this.round = 0;
     this.over = null;
     this.hostility = {};
+    this.rec = { turnNo: 0, plays: [], elim: [], stats: {} };   // Protokoll für „Letzte Züge“, Auswertung, Turnier
+    this.paused = false; this.turbo = false; this.skipping = false;
     this.scenario = opts.scenario || null;
     if (opts.restore) { this.applySnapshot(opts.restore); return; }
     const sc = this.scenario;
@@ -172,7 +176,7 @@ class Game extends EventEmitter {
     return JSON.parse(JSON.stringify({
       v: 1, dodgeCity: this.dodgeCity, easy: this.easy, allChars: this.allChars, deck: this.deck, discard: this.discard,
       players: this.players, turnIdx: this.turnIdx, round: this.round, hostility: this.hostility, log: this.log.slice(-30),
-      startIdx: this.startIdx, fxSeq: this.fxSeq,
+      startIdx: this.startIdx, fxSeq: this.fxSeq, rec: this.rec,
     }));
   }
   applySnapshot(sn) {
@@ -180,6 +184,7 @@ class Game extends EventEmitter {
     this.hostility = sn.hostility; this.log = sn.log || []; this.startIdx = sn.startIdx || 0; this.fxSeq = sn.fxSeq || 0;
     this.dodgeCity = !!sn.dodgeCity; this.easy = !!sn.easy; this.allChars = !!sn.allChars;
     for (const p of this.players) p.flags = {};
+    if (sn.rec) this.rec = sn.rec;
   }
   // Optionen für „Neustart“: gleiche Spieler und Charaktere, Rollen werden neu gemischt
   restartOpts() {
@@ -188,6 +193,27 @@ class Game extends EventEmitter {
       dodgeCity: this.dodgeCity, easy: this.easy, confirmAI: this.confirmAI, notices: this.notices, hard: this.hard, manualDraw: this.manualDraw,
       aiDelay: this.baseDelay,
     };
+  }
+
+  // ---------- Protokoll ----------
+  stat(i) { return this.rec.stats[i] || (this.rec.stats[i] = { cards: 0, shoot: 0, missed: 0, beer: 0, lost: 0 }); }
+  played(p, c, to, info) {
+    const st = this.stat(p.i); st.cards++;
+    if (info && info.shoot) st.shoot++;
+    if (info && info.missed) st.missed++;
+    if (k(c) === 'BEER') st.beer++;
+    this.rec.plays.push({ n: this.rec.turnNo, who: p.i, card: { id: c.id, t: c.t, s: c.s }, to: to && to !== p ? to.i : null });
+    if (this.rec.plays.length > 120) this.rec.plays.shift();
+  }
+  // Auswertung je Spieler (nach Spielende vollständig)
+  review() {
+    const first = this.rec.elim.length ? this.rec.elim[0].p : null;
+    return this.players.map(p => {
+      const out = this.rec.elim.find(e => e.p === p.i);
+      return Object.assign({ i: p.i, name: p.name, ai: p.ai, role: p.role, char: p.char, alive: p.alive, won: !!(this.over && this.over.winners.includes(p.i)),
+        killedBy: out && out.killer != null ? out.killer : null, out: !!out, first: first === p.i,
+        kills: this.rec.elim.filter(e => e.killer === p.i).map(e => ({ p: e.p, n: e.n })) }, this.stat(p.i));
+    });
   }
 
   // ---------- Grundfunktionen ----------
@@ -280,13 +306,30 @@ class Game extends EventEmitter {
   }
   scheduleAI(p, id, req) {
     const AI = require('./ai');
-    const delay = req.type === 'turn' ? this.aiDelay : Math.round(this.aiDelay * 0.7);
-    (delay > 0 ? (f) => setTimeout(f, delay) : (f) => setImmediate(f))(() => {
+    let delay = req.type === 'turn' ? this.aiDelay : Math.round(this.aiDelay * 0.7);
+    if (this.turbo) delay = Math.min(delay, 90);
+    const run = () => {
+      this._aiTimer = null;
       if (!this.pending || this.pending.id !== id) return;
+      if (this.paused) return;   // setPaused(false) plant den Zug neu
       let ans;
       try { ans = AI.decide(this, p, req); } catch (e) { console.error('KI-Fehler', e); ans = null; }
       if (!this.answer(p.i, id, ans)) this.answer(p.i, id, this.fallback(req));
-    });
+    };
+    if (this._aiTimer) clearTimeout(this._aiTimer);
+    if (delay > 0) this._aiTimer = setTimeout(run, delay);
+    else { this._aiTimer = null; setImmediate(run); }
+  }
+  replan() { const pd = this.pending; if (pd && this.players[pd.p].ai) this.scheduleAI(this.players[pd.p], pd.id, pd.req); }
+  setPaused(v) { v = !!v; if (this.paused === v) return; this.paused = v; if (!v) this.replan(); this.changed(); }
+  setTurbo(v) { v = !!v; if (this.turbo === v) return; this.turbo = v; this.replan(); this.changed(); }
+  // „Rest überspringen“: nur wenn kein Mensch mehr mitspielt
+  canSkip() { return !this.over && !this.players.some(p => !p.ai && p.alive); }
+  fastForward() {
+    if (!this.canSkip()) return false;
+    this.skipping = true; this.paused = false; this.aiDelay = 0; this.turbo = false; this.confirmAI = false;
+    this.ackAll(); this.replan(); this.changed();
+    return true;
   }
   makeAI(i) {   // PC übernimmt für einen Spieler (z. B. wenn jemand gehen muss)
     const p = this.players[i];
@@ -296,7 +339,7 @@ class Game extends EventEmitter {
     if (this.pending && this.pending.p === i) this.scheduleAI(p, this.pending.id, this.pending.req);
     return true;
   }
-  setSpeed(factor) { this.aiDelay = Math.round(this.baseDelay * factor); }
+  setSpeed(factor) { if (this.skipping) return; this.aiDelay = Math.round(this.baseDelay * factor); }
   // Wartet, bis alle nötigen Bestätigungen da sind (nur wenn confirmAI an ist)
   waitAck(info) {
     if (!this.confirmAI) return Promise.resolve();
@@ -328,6 +371,7 @@ class Game extends EventEmitter {
   answer(pi, id, ans) {
     const pd = this.pending;
     if (!pd || pd.id !== id || pd.p !== pi || !ans) return false;
+    if (this.paused && !this.players[pi].ai) return false;
     const req = pd.req;
     if (req.type === 'choose') {
       if (!Array.isArray(ans.pick)) return false;
@@ -391,7 +435,7 @@ class Game extends EventEmitter {
 
   async turn(p) {
     if (!p.ai && p.alive && this.onSave) { try { this.onSave(this.snapshot()); } catch (e) { /* Speichern ist nur eine Zugabe */ } }
-    p.bangs = 0; p.flags = {};
+    p.bangs = 0; p.flags = {}; this.rec.turnNo++;
     for (const c of p.table) delete c.fresh;
     this.fx({ sound: 'pass_turn', kind: 'turn', to: p.i, text: `${p.name} ist am Zug.` });
     if (p.char === 'VERA_CUSTER' && !this.easy) await this.veraChoose(p);
@@ -659,6 +703,7 @@ class Game extends EventEmitter {
     if (ans.act === 'green') {
       const c = this.takeFromTable(p, ans.card);
       this.toDiscard(c);
+      this.played(p, c, tgt, { shoot: SHOOT_CARDS.includes(k(c)) });
       return this.effect(p, c, tgt, true);
     }
     if (ans.act === 'discard') {
@@ -670,6 +715,7 @@ class Game extends EventEmitter {
     const key = k(c); const color = TYPES[c.t].farbe;
     if (EXTRA_DISCARD.includes(key)) await this.payExtra(p, c.id, cname(c));
     this.takeFromHand(p, c.id);
+    this.played(p, c, tgt, { shoot: SHOOT_CARDS.includes(key) || key === 'MISSED' });
     if (color === 'blau' || color === 'gruen') {
       if (key === 'JAIL') {
         if (this.immune(p, tgt, c)) { this.toDiscard(c); this.fx({ sound: 'fufu', text: `Das Gefängnis hat keine Wirkung auf ${tgt.name} (Tipi).` }); return; }
@@ -695,7 +741,7 @@ class Game extends EventEmitter {
 
   async useAbility(p, name, tgt) {
     if (name === 'CHUCK_WENGAM') {
-      p.life -= 1; this.draw(p, 2);
+      p.life -= 1; this.stat(p.i).lost++; this.draw(p, 2);
       this.fx({ sound: 'life_minus', to: p.i, text: `${p.name} gibt 1 Lebenspunkt ab und zieht 2 Karten.` });
     } else if (name === 'SID_KETCHUM') {
       await this.sidPay(p);
@@ -856,6 +902,7 @@ class Game extends EventEmitter {
           let c = this.takeFromHand(tgt, cid) || this.takeFromTable(tgt, cid);
           if (k(c) === 'DODGE' || k(c) === 'BIBLE') extra++;
           this.toDiscard(c);
+          this.played(tgt, c, null, { missed: true });
           const hat = ['TEN_GALLON_HAT', 'SOMBRERO'].includes(k(c)) ? 'missed_hat' : k(c) === 'IRON_PLATE' ? 'ironplate' : k(c) === 'BIBLE' ? 'bible' : 'missed';
           this.fx({ sound: hat, kind: 'missed', card: c, from: tgt.i, text: `${tgt.name} spielt ${cname(c)}.` });
         }
@@ -883,6 +930,7 @@ class Game extends EventEmitter {
     if (opts.length) pick = await this.choose(q, 'Indianer! BANG!-Karte ablegen oder 1 Lebenspunkt verlieren?', opts, [0, 1], { purpose: 'indians', none: 'Lebenspunkt verlieren' });
     if (pick.length) {
       const c = this.takeFromHand(q, +pick[0].slice(1)); this.toDiscard(c);
+      this.played(q, c, null);
       this.fx({ sound: 'card_goes_away', kind: 'card', card: c, from: q.i, text: `${q.name} legt ${cname(c)} ab.` });
       this.molly(q, 1);
     } else {
@@ -904,6 +952,7 @@ class Game extends EventEmitter {
       }
       firstRound = false;
       const c = this.takeFromHand(cur, +pick[0].slice(1)); this.toDiscard(c);
+      this.played(cur, c, other, { shoot: true });
       this.fx({ sound: 'shot_colt45', kind: 'card', card: c, from: cur.i, text: `${cur.name} legt ${cname(c)} ab.` });
       this.molly(cur, 1);
       [cur, other] = [other, cur];
@@ -913,6 +962,7 @@ class Game extends EventEmitter {
   async damage(p, n, src) {
     if (!p.alive) return;
     p.life -= n;
+    this.stat(p.i).lost += n;
     this.fx({ sound: 'life_minus', kind: 'damage', to: p.i, from: src ? src.i : null, text: `${p.name} verliert ${n} Lebenspunkt${n > 1 ? 'e' : ''}.` });
     if (p.life <= 0) await this.extremis(p);
     if (p.life <= 0) { await this.eliminate(p, src); return; }
@@ -937,6 +987,7 @@ class Game extends EventEmitter {
       const c = this.takeFromHand(p, +pick[0].slice(1)); this.toDiscard(c);
       p.life += this.ability(p, 'TEQUILA_JOE') ? 2 : 1;
       played++;
+      this.played(p, c, null);
       this.fx({ sound: 'beer', kind: 'card', card: c, from: p.i, text: `${p.name} trinkt im Notfall ein Bier!` });
     }
     this.molly(p, played);
@@ -944,6 +995,7 @@ class Game extends EventEmitter {
 
   async eliminate(p, killer) {
     p.alive = false; p.revealed = true; p.life = 0;
+    this.rec.elim.push({ p: p.i, killer: killer && killer !== p ? killer.i : null, n: this.rec.turnNo });
     this.fx({ sound: 'death', kind: 'death', to: p.i, text: `${p.name} ist ausgeschaltet! Rolle: ${ROLE_NAMES[p.role]}.` });
     const cards = p.hand.concat(p.table); p.hand = []; p.table = [];
     const vulture = this.alive.find(q => this.ability(q, 'VULTURE_SAM'));
@@ -1015,6 +1067,8 @@ class Game extends EventEmitter {
       discard: this.discard.length ? (({ id, t, s }) => ({ id, t, s }))(this.discard[this.discard.length - 1]) : null,
       log: this.log.slice(-14), fx: this.fxList.slice(-12), pending: this.pendingInfo(), over: this.over,
       easy: this.easy, dodgeCity: this.dodgeCity, round: this.round,
+      paused: this.paused, turbo: this.turbo, skipping: this.skipping, canSkip: this.canSkip(), turnNo: this.rec.turnNo,
+      plays: this.rec.plays.slice(-60), review: this.over ? this.review() : null,
       ack: this.ack ? { id: this.ack.id, cards: this.ack.info.cards, text: this.ack.info.text, who: this.ack.info.who, left: this.ack.need.size } : null,
     };
   }

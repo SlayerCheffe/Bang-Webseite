@@ -40,6 +40,7 @@
 <div id="board" style="display:none"></div>
 <script src="common.js"></script>
 <script src="ui.js"></script>
+<script src="extras.js"></script>
 <script src="spiel.js"></script>
 <script src="uebung.js"></script>
 <script src="webshim.js"></script>
@@ -57,6 +58,28 @@
     const lines = ver.historie.map(h => `<b>Version ${esc(h.version)}</b> (${esc(h.datum)})<ul style="margin:4px 0 12px;padding-left:20px;text-align:left">${h.aenderungen.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`);
     B.confirmBox('Versionshistorie', lines, 'Schließen', null);
   }
+  const X = window.BangX;
+  function showStats() {
+    const st = W.stats(), name = (W.settings.name || '').trim() || 'Du';
+    X.open('Statistik: ' + name, X.statsHtml(st.games.filter(g => g.name === name), st.ach[name]));
+  }
+  function showTour(extra) {
+    const t = W.tour(), btns = (extra || []).slice();
+    if (t && !t.done && !t.target && t.rows.length) btns.push(['Turnier beenden', 'red', () => { t.done = true; W.setTour(t); showTour(extra); }]);
+    if (t) btns.push(['Turnier löschen', 'grey', async () => { if (await B.confirmBox('Turnier löschen?', ['Die Tabelle wird verworfen.'], 'Ja, löschen', 'Abbrechen')) W.setTour(null); }]);
+    X.openTournament(t, null, btns);
+  }
+  function showEnd() {
+    const v = W.view(); if (!v || !v.over) return;
+    const won = v.over.winners.includes(v.me), t = W.mode().kind === 'normal' ? W.tour() : null;
+    const ach = W.earned().length ? `<p>Neuer Erfolg: <b>${W.earned().map(esc).join(', ')}</b></p>` : '';
+    const btns = [];
+    if (t && !t.done) btns.push(['Nächstes Spiel', 'green', () => { overShown = false; startNormal(); }]);
+    if (t) btns.push(['Turniertabelle', 'grey', () => showTour([['Zurück zum Ergebnis', 'grey', showEnd]])]);
+    btns.push(['Neue Partie', 'grey', showStart]);
+    X.open(won ? '🏆 Du hast gewonnen!' : 'Spiel zu Ende', `<p>${esc(v.over.text)}</p>${ach}<h3>Auswertung</h3><div class="xscroll">${X.reviewHtml(v)}</div>`, btns);
+  }
+
   // Vollbild ohne Browser-Leisten geht nur, wenn die Seite vom Home-Bildschirm gestartet wird
   function standalone() { return window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches); }
   function fullHint() {
@@ -73,6 +96,7 @@
       <label class="check"><input type="checkbox" id="${pre}Info" ${s.info !== false ? 'checked' : ''}> Kartentext sofort anzeigen</label>
       <label class="check"><input type="checkbox" id="${pre}Snd" ${s.sound ? 'checked' : ''}> Töne</label>
       <label class="check"><input type="checkbox" id="${pre}Mus" ${s.music ? 'checked' : ''}> Musik</label>
+      <label class="check"><input type="checkbox" id="${pre}Bub" ${s.bubbles !== false ? 'checked' : ''}> Sprechblasen der Computerspieler</label>
       <div class="row" style="display:block"><div>Markierung „erst ab nächster Runde“:</div>
       ${MARKERS.map((t, k) => `<label class="check" style="margin:4px 0"><input type="radio" name="${pre}Mk" value="${k + 1}" ${s.marker === k + 1 ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
   }
@@ -82,6 +106,7 @@
     q('Hard').onchange = e => { s.hard = e.target.checked; W.save(); post({ hard: s.hard }); };
     q('Man').onchange = e => { s.manualDraw = e.target.checked; W.save(); post({ manualDraw: s.manualDraw }); };
     q('Info').onchange = e => { s.info = e.target.checked; W.save(); if (inGame) BangBoard.render(); };
+    q('Bub').onchange = e => { s.bubbles = e.target.checked; W.save(); if (inGame) post({ bubbles: s.bubbles }); };
     q('Snd').onchange = e => { s.sound = e.target.checked; W.save(); BangBoard.audio.sync(); };
     q('Mus').onchange = e => { s.music = e.target.checked; W.save(); BangBoard.audio.sync(); };
     rootEl.querySelectorAll(`input[name="${pre}Mk"]`).forEach(r => r.onchange = () => { s.marker = +r.value; W.save(); if (inGame) BangBoard.render(); });
@@ -128,6 +153,8 @@
       <label class="check"><input type="checkbox" id="cConf" ${s.confirm ? 'checked' : ''}> Nach jeder Computer-Karte bestätigen</label>
       ${optHtml(s, 'o', false)}
       <div class="row" style="display:block"><div>Geschwindigkeit: <b id="spTxt">${SPEED_NAMES[s.speed]}</b></div><input type="range" id="sSpeed" min="0" max="4" step="1" value="${s.speed}"></div>
+      <div class="row"><span>Turnier</span><select id="sTour" style="font-size:18px;padding:8px;border-radius:8px">${[['', 'Aus'], ['3', '3 Spiele'], ['5', '5 Spiele'], ['10', '10 Spiele'], ['0', 'Offenes Ende']].map(o => `<option value="${o[0]}" ${s.tour === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="grey" id="bStats" style="font-size:17px;padding:10px">Statistik &amp; Erfolge</button><button class="grey" id="bTour" style="font-size:17px;padding:10px">Turniertabelle</button></div>
       <button class="grey bigbtn" id="bChar" style="font-size:18px">Charakter: ${esc(chName())}</button>
       <button class="green bigbtn" id="bStart">Spiel starten</button>
       <div style="margin-top:16px;border-top:1px solid #ffffff33;padding-top:10px"><b>Übungsspiele</b> – ein geführtes Spiel pro Rolle, das du Schritt für Schritt gewinnst:
@@ -144,6 +171,9 @@
     $('sName').oninput = e => { s.name = e.target.value; W.save(); };
     bindOpt(startEl, 'o', false);
     $('bChar').onclick = () => B.pickChar({ allowed: W.allowed(), taken: [], current: s.char, onPick: (k) => { s.char = k; W.save(); $('bChar').textContent = 'Charakter: ' + chName(); } });
+    $('sTour').onchange = e => { s.tour = e.target.value; W.save(); };
+    $('bStats').onclick = showStats;
+    $('bTour').onclick = () => showTour();
     $('lHist').onclick = (e) => { e.preventDefault(); showHistory(); };
     $('bStart').onclick = startNormal;
     if ($('bResume')) $('bResume').onclick = () => {
@@ -156,12 +186,22 @@
   menuBtn.onclick = () => {
     const pr = W.mode().kind === 'practice';
     const m = B.modal(`<h2>Menü</h2><div class="mbtns" style="flex-direction:column;align-items:stretch">
+      <button class="grey" id="mLast">Letzte Züge ansehen</button>
+      <button class="grey" id="mPause">Pause</button>
+      <button class="grey" id="mTourT" ${W.tour() ? '' : 'style="display:none"'}>Turniertabelle</button>
+      <button class="grey" id="mStat">Statistik &amp; Erfolge</button>
       <button class="grey" id="mOpt">Optionen</button>
       <button class="grey" id="mAnl">Anleitung für Neulinge</button><button class="grey" id="mHist">Versionshistorie</button>
       <button class="grey" id="mLang">Karten: ${B.lang === 'de' ? 'Deutsch' : 'English'}</button>
       <button class="grey" id="mRst">${pr ? 'Übung noch einmal von vorn' : 'Neustart (gleiche Charaktere, neue Rollen)'}</button>
       <button class="red" id="mNew">${pr ? 'Übung beenden' : 'Neue Partie (Optionen ändern)'}</button><button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
     const q = id => m.box.querySelector('#' + id);
+    // Solange „Letzte Züge“ oder die Pause offen ist, steht das Spiel
+    const freeze = (title, html) => { B.post('/api/pause', { on: true }).catch(() => {}); X.open(title, html, null, () => B.post('/api/pause', { on: false }).catch(() => {})); };
+    q('mLast').onclick = () => { m.close(); const v = W.view(); if (v) freeze('Letzte Züge', X.playsHtml(v)); };
+    q('mPause').onclick = () => { m.close(); freeze('⏸ Pause', '<p>Das Spiel steht. „Schließen“ spielt weiter.</p>'); };
+    q('mTourT').onclick = () => { m.close(); showTour(); };
+    q('mStat').onclick = () => { m.close(); showStats(); };
     q('mOpt').onclick = () => {
       m.close();
       const o = B.modal(`<h2>Optionen</h2>${optHtml(W.settings, 'g', true)}<div class="mbtns"><button class="green" id="gOk">Fertig</button></div>`, { cls: 'confirm' });
@@ -186,8 +226,7 @@
   B.listen('', (v) => {
     if (v.over && !overShown) {
       overShown = true;
-      const won = v.over.winners.includes(v.me);
-      setTimeout(() => { B.confirmBox(won ? '🏆 Du hast gewonnen!' : 'Spiel zu Ende', [esc(v.over.text)], 'Neue Partie', 'Ansehen').then(ok => { if (ok) showStart(); }); }, 900);
+      setTimeout(showEnd, 900);
     }
   });
   B.ready.then(showStart);
