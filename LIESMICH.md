@@ -1,6 +1,6 @@
 # BANG! – Das Kartenspiel (Webseite, Einzelspieler)
 
-Version 1.4. Läuft komplett im Browser (optimiert für Safari), ohne Server und ohne Anmeldung. Gespielt wird gegen den Computer.
+Version 1.5. Läuft komplett im Browser (optimiert für Safari), ohne Server und ohne Anmeldung. Gespielt wird gegen den Computer.
 
 - Aufruf: index.html (unter GitHub Pages: https://<Konto>.github.io/<Repository>/)
 - Einstellungen (Name, Gegner, Dodge City, Tempo, Optionen) und der Spielstand (Autosave zu Beginn jedes eigenen Zugs) liegen im Browser (localStorage). Safari kann diese Daten nach längerer Zeit ohne Besuch löschen.

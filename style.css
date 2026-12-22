@@ -285,3 +285,96 @@ button.hint { outline: 4px solid #ffe17a; outline-offset: 2px; animation: hintpu
 #joinbox .bigpath { font-size: 40px; font-weight: 800; color: #fff; }
 #joinbox .otherurl { font-size: 22px; color: #ffe17a; margin-top: 6px; }
 #joinsteps { margin-top: 6px; }
+
+/* ---------- Version 1.5: schlanke Bedienung am Handy/Tablet (nur Bedienung, Offenes zeigt der Fernseher) ---------- */
+body.pgame { padding-bottom: 84px; }
+body.pgame .hwrap { max-width: 900px; padding: 6px 8px; }
+.ptop { display: flex; align-items: center; gap: 8px; padding: 4px 2px 8px; }
+.ptop img.por { width: 52px; }
+.ptop .pinfo { flex: 1; min-width: 0; }
+.ptop .n { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptop .n .c { font-size: 14px; font-weight: 400; color: #f3dca0; }
+.ptop .lf { margin-top: 2px; }
+button.sm { font-size: 15px; padding: .45em .8em; }
+body.pgame .box { margin-bottom: 8px; padding: 10px 12px; }
+.box.wait { text-align: center; padding: 22px 12px; }
+.box.wait .title { font-size: 22px; }
+.rolecard { display: flex; gap: 10px; align-items: center; }
+.rolecard img { width: 70px; }
+.pchips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
+.pchip { flex: none; display: flex; gap: 6px; align-items: center; background: #0000004d; border: 2px solid transparent; border-radius: 10px; padding: 4px 8px; font-size: 14px; }
+.pchip img { width: 32px; }
+.pchip.turn { border-color: #ffd34d; }
+.pchip.inr b { color: #ff9d8a; }
+.pchip.dead { opacity: .4; }
+.mytlab, .handlab { margin: 2px 2px 4px; color: #f3dca0; }
+body.pgame .mytable .card { --cw: 64px; }
+body.pgame .hand { display: flex; gap: 10px; overflow-x: auto; padding: 8px 4px 12px; -webkit-overflow-scrolling: touch; }
+body.pgame .hand .card { --cw: clamp(104px, 30vw, 170px); flex: none; }
+body.pgame .hand .card.sel { transform: translateY(-8px); }
+.pgap { height: 6px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  body.pgame .hand .card { --cw: clamp(96px, 24vh, 150px); }
+  .ptop img.por { width: 40px; }
+  .ptop .lf .bullet { transform: scale(.9); }
+}
+
+/* Handkarten als Fächer unten, Rolle immer sichtbar, Auswahl groß in der Mitte */
+.rolechip { font-size: 14px; font-weight: 800; padding: .4em .7em; border-radius: 10px; background: #5a3a12; color: #ffe9b8; border: 2px solid #ffd34d; white-space: nowrap; }
+.rolechip.r-sheriff { background: #7a5a00; }
+.rolechip.r-outlaw { background: #6b1d1d; border-color: #ff9d8a; }
+.rolechip.r-renegade { background: #3a2a63; border-color: #c3a7ff; }
+.rolechip.r-deputy { background: #1d4a63; border-color: #8fd0ff; }
+body.pgame .hand { position: fixed; left: 0; right: 0; bottom: 62px; z-index: 15; margin: 0; padding: 22px 14px 8px; overflow-x: auto; overflow-y: visible; background: linear-gradient(#0000, #000a 40%); align-items: flex-end; min-height: 0; }
+body.pgame .hand .card { touch-action: pan-x; margin-left: calc(var(--cw) * -0.42); transform-origin: 50% 100%; transition: transform .12s; }
+body.pgame .hand .card:first-child { margin-left: 0; }
+body.pgame .hand .card.sel { transform: translateY(-26px) scale(1.06); z-index: 5; }
+body.pgame .handlab { display: none; }
+body.pgame .pgap { height: calc(var(--cw-hand, 170px) * 1.4 + 30px); }
+body.pgame { --cw-hand: clamp(104px, 30vw, 170px); }
+.choosebox .opts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.choosebox .title, .turnbox .title { font-size: 22px; text-align: center; }
+.choosebox .opt.txt { font-size: 20px; padding: 14px 18px; }
+.choosebox .opt .card { --cw: clamp(90px, 26vw, 130px); }
+.choosebox .reqbtns { display: flex; gap: 10px; justify-content: center; }
+.choosebox .reqbtns button { font-size: 22px; padding: 14px 22px; }
+body.pgame .box.req { margin-top: 6px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  body.pgame { --cw-hand: clamp(96px, 24vh, 150px); padding-bottom: 8px; }
+  body.pgame .hwrap { max-width: none; padding: 4px 14px; }
+  .box.req { max-width: 62%; margin-left: auto; margin-right: auto; }
+  body.pgame .hand { bottom: 54px; padding-top: 14px; }
+  .choosebox .title { font-size: 18px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  body.pgame .bottombar { left: auto; right: 8px; bottom: 8px; width: 210px; padding: 0; background: none; }
+  body.pgame .bottombar button { max-width: none; font-size: 18px; padding: 12px; }
+  body.pgame .hand { bottom: 0; right: 230px; padding: 10px 10px 6px; }
+  body.pgame .hand .card.sel { transform: translateY(-14px) scale(1.04); }
+  body.pgame .box { padding: 6px 10px; margin-bottom: 4px; }
+  body.pgame .box.req .title { font-size: 18px; }
+  body.pgame .box.req .small { display: none; }
+  .detail { display: flex; gap: 12px; align-items: flex-start; }
+  .detail #detailCard .card { --cw: 64px; }
+  .detail .txt { max-height: 24vh; overflow: auto; font-size: 14px; }
+  .detail .targets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .detail .targets button { font-size: 15px; padding: 8px 12px; }
+  .pchips { padding-bottom: 4px; }
+  body.pgame .mytlab { display: none; }
+  body.pgame .mytable { position: fixed; right: 8px; bottom: 66px; max-width: 214px; }
+  body.pgame .mytable .card { --cw: 44px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  body.pgame .hwrap { height: calc(100vh - 34vh - 22px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  body.pgame .pgap { display: none; }
+  body.pgame .hand { right: 8px; }
+  body.pgame .hwrap, body.pgame .bottombar { }
+  body.pgame .bottombar { bottom: auto; top: 8px; right: 8px; width: 170px; }
+  body.pgame .ptop { padding-right: 190px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .choosebox .opt .card { --cw: 58px; }
+  .choosebox .opts { gap: 8px; }
+  .choosebox .reqbtns button { font-size: 18px; padding: 10px 18px; }
+  .choosebox .opt.txt { font-size: 16px; padding: 8px 12px; }
+}

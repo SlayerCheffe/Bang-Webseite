@@ -1,157 +1,170 @@
 {
- "version": "1.4",
- "historie": [
-  {
-   "version": "1.4",
-   "datum": "22.12.2026",
-   "aenderungen": [
-    "Karten selbst ziehen (Option): Ziehstapel antippen, dann werden die Karten gezogen; in den Optionen abschaltbar, überall (Webseite, PC, Fernseher/Handy/Tablet)",
-    "Beschreibung der angetippten Handkarte steht sofort bei der Karte; in den Optionen abschaltbar (dann wie bisher über „Info“)",
-    "Karte auf den Ablagestapel ziehen fragt „Karte wirklich abwerfen?“",
-    "Rollen schätzen: Sheriff steht nicht mehr zur Auswahl, weil er von Anfang an bekannt ist",
-    "Rolle „Outlaw“ heißt jetzt „Gesetzloser“ (Mehrzahl „Gesetzlose“), „Kopfgeldjäger“ bleibt",
-    "Töne und Musik auch in der Webseite (an/aus in den Optionen; Safari braucht dafür das erste Antippen)",
-    "Eigene ausgelegte Karten (z. B. Volcanic, Messer) liegen nebeneinander und sind nicht mehr von den Handkarten verdeckt; reicht der Platz nicht, werden sie kleiner",
-    "Markierung „erst ab nächster Runde“ wählbar: Stern mit Hinweis am Rand (Standard), anderer Rahmen mit Farbe oder Karte mit Abstand",
-    "Blaue und grüne Karten lassen sich auf den eigenen Platz ziehen (nicht nur auf den Ablagestapel); Waffe ersetzen fragt vorher nach",
-    "Das Spiel beginnt erst nach dem Antippen von „Los geht’s“ (kein Angriff mehr beim Drehen des Geräts)",
-    "Schwer-Modus als Option: alle Computer spielen klüger, auch gegeneinander und wenn mehrere Computer in einem Team sind (rechnen mit Wahrscheinlichkeiten der noch unbekannten Karten)",
-    "Fernseher-Startseite: QR-Code zum Beitreten und die Adresse in großer Schrift; der Name wird am Handy eingetippt",
-    "Nach Spielende „Neue Partie“ führt zur Seite mit den Optionen (Spielerzahl, Charakter …) ohne neue Anmeldung am Handy oder Tablet",
-    "Neustart im Menü: gleiche Spieler und Charaktere, neue Rollen (auch in der Webseite)",
-    "Autosave ohne Datenbank: Webseite speichert im Browser, Fernseher/PC in der Datei spielerdaten/autosave.json (zu Beginn jedes eigenen Zugs); „Spiel fortsetzen“ auf der Startseite",
-    "Übungsspiele: je Rolle (Sheriff, Hilfssheriff, Gesetzloser, Kopfgeldjäger) ein geführtes Spiel mit Hilfetext, das du Schritt für Schritt gewinnst (Webseite)",
-    "Handkarten sortiert: Angriff, Abwehr, Heilung, Karten ziehen, Eingriff in andere, blaue, grüne Karten; gleiche Karten nebeneinander",
-    "Startseite im Hochformat: Titel „BANG!“ rutscht unter die Statusleiste, Seiten lassen sich überall scrollen"
-   ]
-  },
-  {
-   "version": "1.3",
-   "datum": "21.12.2026",
-   "aenderungen": [
-    "Karten für alle (Gatling, Haubitze, Indianer!, Saloon, Schlägerei) wandern von Charakter zu Charakter und wackeln kurz, bevor die Wirkung folgt",
-    "Ausgespielte Karte bleibt nur noch halb so lang in der Tischmitte, Flüge etwas kürzer",
-    "Angriffe auf dich, gegen die du nichts tun kannst (BANG!, Gatling, Indianer!, Duell ohne BANG!-Karte), werden angezeigt und mit OK bestätigt, danach folgt der Lebenspunkt-Verlust",
-    "Handkarte antippen: Karte hebt sich und wird größer, alle anderen Handkarten bleiben sichtbar und wählbar; kleine Leiste mit Spielen, Abwerfen und Info",
-    "Karten ziehen wie im echten Kartenspiel: zur Tischmitte = ausspielen, auf einen Gegner = auf ihn spielen, auf den Ablagestapel = abwerfen",
-    "Auf einen Gegner oder Grabstein tippen: Charakter mit Fähigkeit, Rolle (Sheriff und Ausgeschiedene offen), sonst Rolle vermuten",
-    "Symbole (Hufeisen, Dynamit, Zelt) sitzen jetzt oben links auf der Karte, der Hinweis „ab nächster Runde“ oben rechts",
-    "Auswahl (z. B. General Store): unter jeder Karte ein Info-Symbol mit Kartentext",
-    "Große Kartenansicht: langer Text lässt sich scrollen und passt sich dem Querformat an, nichts wird mehr abgeschnitten",
-    "Jourdonnais zeigt sein eingebautes Fass am Charakter; ausliegende grüne Karten sind ab dem nächsten eigenen Zug einsetzbar (Hinweis in der Kartenansicht)"
-   ]
-  },
-  {
-   "version": "1.2",
-   "datum": "21.12.2026",
-   "aenderungen": [
-    "Einzelspieler-Webseite jetzt im Querformat (iPhone-Safari) mit Tischansicht wie im Original-iPad-Spiel: Sektoren auf Filz, ausgeschnittene Charaktere, Kartenfächer, ausgelegte Karten nebeneinander neben dem Charakter, Stapel und Ablage in der Mitte",
-    "Tisch noch näher am Original (Sektorlinien und Anordnung aus den Tischgrafiken der iPad-App): größere, enger stehende Personen, Größe richtet sich nach der Spielerzahl, eigener Charakter unten rechts mit Handkarten links und ausgelegten Karten darüber; Stapel werden von Gegnern nicht mehr überdeckt",
-    "Ausgespielte Karten (auch von Computern) fliegen groß in die Tischmitte, mit Name des Spielers; Antworten wie FEHLSCHUSS! erscheinen daneben; bei Panik! und Cat Balou wird die Karte ebenfalls gezeigt",
-    "Karten für alle (Gatling, Haubitze, Indianer!, Saloon, Schlägerei) wandern von Charakter zu Charakter, wackeln kurz, dann folgt die Wirkung; Lebenspunkt-Verlust und -Gewinn als kurze Anzeige am Charakter",
-    "Ziehen: gezogene Karten fliegen sichtbar vom Ziehstapel zur Hand",
-    "Vollbild: Seitenkopf für die Home-Bildschirm-App (Querformat, ohne Safari-Leisten, Ränder für Notch), Hinweis „Zum Home-Bildschirm“ auf der Startseite",
-    "Energieanzeige am Charakter: ein eigener durchgezogener Strich pro Leben, klar voneinander getrennt",
-    "Eigene Handkarten größer, angetippte Karte noch größer; Karten ansehen geht auch während der Züge der Gegner",
-    "Hervorhebung: Spieler am Zug (auch Computer) größer mit hellem Sektor, Interaktionspartner etwas größer mit orangem Schein; die anderen bleiben erkennbar",
-    "Rollen-Vermutung: anderen Charakter antippen und Sheriff, Hilfssheriff, Outlaw oder Kopfgeldjäger als Vermutung markieren; Anzeige mit ? am Charakter",
-    "Im Hochformat statt des Hinweises eine Textversion des Spiels: Status, Gegner mit Rollen-Vermutung, Handkarten als Liste, Knöpfe und Verlauf; man kann dort bis zum Spielende weiterspielen",
-    "Fernseher- und Handy-Ansicht des Servers unverändert; Fernseher im neuen Stil ist als Wunsch notiert"
-   ]
-  },
-  {
-   "version": "1.1",
-   "datum": "21.12.2026",
-   "aenderungen": [
-    "Versionshistorie neu gegliedert: alle Stände vor 1.0 als Unterversionen 0.1 bis 0.9, jede Version als Spiegelstriche",
-    "Favicon: goldener Sheriff-Stern mit Einschussloch (Browser-Tab, Lesezeichen, Home-Bildschirm)",
-    "Anleitung für Neulinge als eigene Seite: Rollen, Zugablauf, Abstand und Reichweite, Kartenfarben und 16 Beispielkarten mit Kartentext; erreichbar von der Startseite, vom Handy und im Spielmenü",
-    "Tipp-Symbol 💡 (nur auf Klick): zeigt die empfohlene Karte oder Auswahl hervorgehoben und erklärt den Grund verständlich, auch beim Reagieren (Fehlschuss, Duell, Indianer, Abwerfen); beruht auf der Logik der Computergegner und führt nichts selbst aus",
-    "Einzelspieler-Webseite: BANG! läuft komplett im Browser gegen Computergegner (für Safari), mit demselben Spielcode wie der Server; Bauskript werkzeuge/webseite_bauen.js erzeugt den Ordner für GitHub Pages; Einstellungen nur im Browser gespeichert",
-    "Neue Tests: test/hint_test.js (Tipps) und test/web_test.py (Webseite)"
-   ]
-  },
-  {
-   "version": "1.0",
-   "datum": "20.12.2026",
-   "aenderungen": [
-    "Geschwindigkeit: Schieberegler mit 5 Stufen (sehr langsam bis sehr schnell), jederzeit änderbar",
-    "Großansicht: ausgelegte Karten und Ablagestapel groß mit Kartentext und Kurzfazit ansehen (Maus oder Tippen)",
-    "Layout: Verlauf überdeckt keine Spielerfelder mehr, passt sich der Bildschirmgröße an, Menü und Verlauf sind minimierbar",
-    "Controller: Xbox- oder PlayStation-Controller wählbar, Bildschirmtastatur für Namen",
-    "Profile und Statistik für menschliche Spieler, gespeichert im Ordner spielerdaten",
-    "Charakterwahl (Zufall oder frei) und Übersichtsseite aller Charaktere",
-    "Waffe ersetzen: Warnung im Kartentext und Bestätigung mit Änderung (z. B. Reichweite 2 → 3)",
-    "Kontrollkästchen „Nach jeder Computer-Karte bestätigen“ mit Kartentext",
-    "Handkarten abwerfen: jederzeit im eigenen Zug, beliebig oft, für alle Charaktere",
-    "Kartenbezeichnung Deutsch/Englisch umschaltbar",
-    "Eigenes Profilbild: Anzeige am Spielende (Gewinner größer) und in der Statistik",
-    "Arbeitsprotokoll (ARBEITSPROTOKOLL.md) und Versionshistorie neu",
-    "Version steht im Spiel (Lobby, Menü, Fußzeile); Versionshistorie im Menü aufrufbar"
-   ]
-  },
-  {
-   "version": "0.9",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "PC-Modus: direkt am PC spielen; Analysedatei, LIESMICH, Tests und Projektdokumentation"
-   ]
-  },
-  {
-   "version": "0.8",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Tablet-Modus: ein Gerät wird weitergereicht, Sperrbildschirm bei der Übergabe"
-   ]
-  },
-  {
-   "version": "0.7",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Auswahl vor dem Start: Dodge City als Kontrollkästchen, einfacher Modus, 1 bis 6 Menschen, 3 bis 8 Spieler"
-   ]
-  },
-  {
-   "version": "0.6",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Computergegner"
-   ]
-  },
-  {
-   "version": "0.5",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Handy-Ansicht: Rolle und Handkarten geheim am eigenen Handy"
-   ]
-  },
-  {
-   "version": "0.4",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Server mit Fernseher-Ansicht und start.bat"
-   ]
-  },
-  {
-   "version": "0.3",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Spiellogik: Karten, Charaktere und Erweiterung Dodge City"
-   ]
-  },
-  {
-   "version": "0.2",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Regeln aus dem Programmcode und Regeltexten im Netz festgelegt, Rollenverteilung je Spielerzahl"
-   ]
-  },
-  {
-   "version": "0.1",
-   "datum": "vor 20.12.2026",
-   "aenderungen": [
-    "Analyse der .ipa-Dateien: Kartenverteilung, Charaktere, Grafiken und Töne aus der App ausgelesen"
-   ]
-  }
- ]
+  "version": "1.5",
+  "historie": [
+    {
+      "version": "1.5",
+      "datum": "22.12.2026",
+      "aenderungen": [
+        "Handy-, Tablet- und PC-Ansicht neu: nur noch Bedienung. Oben immer dein Charakter, deine Lebenspunkte und deine Rolle; Mitspieler als schmale Leiste mit Leben, Kartenzahl und Abstand",
+        "Handkarten groß als Fächer unten (Querformat und Hochformat); Karte antippen zeigt Kartentext und Knöpfe, Karte nach oben wischen spielt sie aus",
+        "Auswahl und Reaktion (z. B. Fehlschuss) groß in der Mitte; Tipp, Verlauf, Tempo, Sprache und Anleitung liegen hinter den Knöpfen 💡 und ☰ statt auf der Seite",
+        "Alles Offene (Tisch, Stapel, ausgelegte Karten der anderen) zeigt nur noch der Fernseher",
+        "Angriffe, gegen die du nichts tun kannst, werden jetzt auch beim Server-Spiel mit „OK“ gezeigt (wie auf der Webseite)",
+        "Webseite: eigene ausgelegte Karten liegen höher über deinen Handkarten und werden von einer angehobenen Karte nicht mehr verdeckt",
+        "Webseite: die Erklärung zum Stern („erst ab deiner nächsten Runde einsetzbar“) steht jetzt dünn am linken Rand und stört nicht mehr"
+      ]
+    },
+    {
+      "version": "1.4",
+      "datum": "22.12.2026",
+      "aenderungen": [
+        "Karten selbst ziehen (Option): Ziehstapel antippen, dann werden die Karten gezogen; in den Optionen abschaltbar, überall (Webseite, PC, Fernseher/Handy/Tablet)",
+        "Beschreibung der angetippten Handkarte steht sofort bei der Karte; in den Optionen abschaltbar (dann wie bisher über „Info“)",
+        "Karte auf den Ablagestapel ziehen fragt „Karte wirklich abwerfen?“",
+        "Rollen schätzen: Sheriff steht nicht mehr zur Auswahl, weil er von Anfang an bekannt ist",
+        "Rolle „Outlaw“ heißt jetzt „Gesetzloser“ (Mehrzahl „Gesetzlose“), „Kopfgeldjäger“ bleibt",
+        "Töne und Musik auch in der Webseite (an/aus in den Optionen; Safari braucht dafür das erste Antippen)",
+        "Eigene ausgelegte Karten (z. B. Volcanic, Messer) liegen nebeneinander und sind nicht mehr von den Handkarten verdeckt; reicht der Platz nicht, werden sie kleiner",
+        "Markierung „erst ab nächster Runde“ wählbar: Stern mit Hinweis am Rand (Standard), anderer Rahmen mit Farbe oder Karte mit Abstand",
+        "Blaue und grüne Karten lassen sich auf den eigenen Platz ziehen (nicht nur auf den Ablagestapel); Waffe ersetzen fragt vorher nach",
+        "Das Spiel beginnt erst nach dem Antippen von „Los geht’s“ (kein Angriff mehr beim Drehen des Geräts)",
+        "Schwer-Modus als Option: alle Computer spielen klüger, auch gegeneinander und wenn mehrere Computer in einem Team sind (rechnen mit Wahrscheinlichkeiten der noch unbekannten Karten)",
+        "Fernseher-Startseite: QR-Code zum Beitreten und die Adresse in großer Schrift; der Name wird am Handy eingetippt",
+        "Nach Spielende „Neue Partie“ führt zur Seite mit den Optionen (Spielerzahl, Charakter …) ohne neue Anmeldung am Handy oder Tablet",
+        "Neustart im Menü: gleiche Spieler und Charaktere, neue Rollen (auch in der Webseite)",
+        "Autosave ohne Datenbank: Webseite speichert im Browser, Fernseher/PC in der Datei spielerdaten/autosave.json (zu Beginn jedes eigenen Zugs); „Spiel fortsetzen“ auf der Startseite",
+        "Übungsspiele: je Rolle (Sheriff, Hilfssheriff, Gesetzloser, Kopfgeldjäger) ein geführtes Spiel mit Hilfetext, das du Schritt für Schritt gewinnst (Webseite)",
+        "Handkarten sortiert: Angriff, Abwehr, Heilung, Karten ziehen, Eingriff in andere, blaue, grüne Karten; gleiche Karten nebeneinander",
+        "Startseite im Hochformat: Titel „BANG!“ rutscht unter die Statusleiste, Seiten lassen sich überall scrollen"
+      ]
+    },
+    {
+      "version": "1.3",
+      "datum": "21.12.2026",
+      "aenderungen": [
+        "Karten für alle (Gatling, Haubitze, Indianer!, Saloon, Schlägerei) wandern von Charakter zu Charakter und wackeln kurz, bevor die Wirkung folgt",
+        "Ausgespielte Karte bleibt nur noch halb so lang in der Tischmitte, Flüge etwas kürzer",
+        "Angriffe auf dich, gegen die du nichts tun kannst (BANG!, Gatling, Indianer!, Duell ohne BANG!-Karte), werden angezeigt und mit OK bestätigt, danach folgt der Lebenspunkt-Verlust",
+        "Handkarte antippen: Karte hebt sich und wird größer, alle anderen Handkarten bleiben sichtbar und wählbar; kleine Leiste mit Spielen, Abwerfen und Info",
+        "Karten ziehen wie im echten Kartenspiel: zur Tischmitte = ausspielen, auf einen Gegner = auf ihn spielen, auf den Ablagestapel = abwerfen",
+        "Auf einen Gegner oder Grabstein tippen: Charakter mit Fähigkeit, Rolle (Sheriff und Ausgeschiedene offen), sonst Rolle vermuten",
+        "Symbole (Hufeisen, Dynamit, Zelt) sitzen jetzt oben links auf der Karte, der Hinweis „ab nächster Runde“ oben rechts",
+        "Auswahl (z. B. General Store): unter jeder Karte ein Info-Symbol mit Kartentext",
+        "Große Kartenansicht: langer Text lässt sich scrollen und passt sich dem Querformat an, nichts wird mehr abgeschnitten",
+        "Jourdonnais zeigt sein eingebautes Fass am Charakter; ausliegende grüne Karten sind ab dem nächsten eigenen Zug einsetzbar (Hinweis in der Kartenansicht)"
+      ]
+    },
+    {
+      "version": "1.2",
+      "datum": "21.12.2026",
+      "aenderungen": [
+        "Einzelspieler-Webseite jetzt im Querformat (iPhone-Safari) mit Tischansicht wie im Original-iPad-Spiel: Sektoren auf Filz, ausgeschnittene Charaktere, Kartenfächer, ausgelegte Karten nebeneinander neben dem Charakter, Stapel und Ablage in der Mitte",
+        "Tisch noch näher am Original (Sektorlinien und Anordnung aus den Tischgrafiken der iPad-App): größere, enger stehende Personen, Größe richtet sich nach der Spielerzahl, eigener Charakter unten rechts mit Handkarten links und ausgelegten Karten darüber; Stapel werden von Gegnern nicht mehr überdeckt",
+        "Ausgespielte Karten (auch von Computern) fliegen groß in die Tischmitte, mit Name des Spielers; Antworten wie FEHLSCHUSS! erscheinen daneben; bei Panik! und Cat Balou wird die Karte ebenfalls gezeigt",
+        "Karten für alle (Gatling, Haubitze, Indianer!, Saloon, Schlägerei) wandern von Charakter zu Charakter, wackeln kurz, dann folgt die Wirkung; Lebenspunkt-Verlust und -Gewinn als kurze Anzeige am Charakter",
+        "Ziehen: gezogene Karten fliegen sichtbar vom Ziehstapel zur Hand",
+        "Vollbild: Seitenkopf für die Home-Bildschirm-App (Querformat, ohne Safari-Leisten, Ränder für Notch), Hinweis „Zum Home-Bildschirm“ auf der Startseite",
+        "Energieanzeige am Charakter: ein eigener durchgezogener Strich pro Leben, klar voneinander getrennt",
+        "Eigene Handkarten größer, angetippte Karte noch größer; Karten ansehen geht auch während der Züge der Gegner",
+        "Hervorhebung: Spieler am Zug (auch Computer) größer mit hellem Sektor, Interaktionspartner etwas größer mit orangem Schein; die anderen bleiben erkennbar",
+        "Rollen-Vermutung: anderen Charakter antippen und Sheriff, Hilfssheriff, Outlaw oder Kopfgeldjäger als Vermutung markieren; Anzeige mit ? am Charakter",
+        "Im Hochformat statt des Hinweises eine Textversion des Spiels: Status, Gegner mit Rollen-Vermutung, Handkarten als Liste, Knöpfe und Verlauf; man kann dort bis zum Spielende weiterspielen",
+        "Fernseher- und Handy-Ansicht des Servers unverändert; Fernseher im neuen Stil ist als Wunsch notiert"
+      ]
+    },
+    {
+      "version": "1.1",
+      "datum": "21.12.2026",
+      "aenderungen": [
+        "Versionshistorie neu gegliedert: alle Stände vor 1.0 als Unterversionen 0.1 bis 0.9, jede Version als Spiegelstriche",
+        "Favicon: goldener Sheriff-Stern mit Einschussloch (Browser-Tab, Lesezeichen, Home-Bildschirm)",
+        "Anleitung für Neulinge als eigene Seite: Rollen, Zugablauf, Abstand und Reichweite, Kartenfarben und 16 Beispielkarten mit Kartentext; erreichbar von der Startseite, vom Handy und im Spielmenü",
+        "Tipp-Symbol 💡 (nur auf Klick): zeigt die empfohlene Karte oder Auswahl hervorgehoben und erklärt den Grund verständlich, auch beim Reagieren (Fehlschuss, Duell, Indianer, Abwerfen); beruht auf der Logik der Computergegner und führt nichts selbst aus",
+        "Einzelspieler-Webseite: BANG! läuft komplett im Browser gegen Computergegner (für Safari), mit demselben Spielcode wie der Server; Bauskript werkzeuge/webseite_bauen.js erzeugt den Ordner für GitHub Pages; Einstellungen nur im Browser gespeichert",
+        "Neue Tests: test/hint_test.js (Tipps) und test/web_test.py (Webseite)"
+      ]
+    },
+    {
+      "version": "1.0",
+      "datum": "20.12.2026",
+      "aenderungen": [
+        "Geschwindigkeit: Schieberegler mit 5 Stufen (sehr langsam bis sehr schnell), jederzeit änderbar",
+        "Großansicht: ausgelegte Karten und Ablagestapel groß mit Kartentext und Kurzfazit ansehen (Maus oder Tippen)",
+        "Layout: Verlauf überdeckt keine Spielerfelder mehr, passt sich der Bildschirmgröße an, Menü und Verlauf sind minimierbar",
+        "Controller: Xbox- oder PlayStation-Controller wählbar, Bildschirmtastatur für Namen",
+        "Profile und Statistik für menschliche Spieler, gespeichert im Ordner spielerdaten",
+        "Charakterwahl (Zufall oder frei) und Übersichtsseite aller Charaktere",
+        "Waffe ersetzen: Warnung im Kartentext und Bestätigung mit Änderung (z. B. Reichweite 2 → 3)",
+        "Kontrollkästchen „Nach jeder Computer-Karte bestätigen“ mit Kartentext",
+        "Handkarten abwerfen: jederzeit im eigenen Zug, beliebig oft, für alle Charaktere",
+        "Kartenbezeichnung Deutsch/Englisch umschaltbar",
+        "Eigenes Profilbild: Anzeige am Spielende (Gewinner größer) und in der Statistik",
+        "Arbeitsprotokoll (ARBEITSPROTOKOLL.md) und Versionshistorie neu",
+        "Version steht im Spiel (Lobby, Menü, Fußzeile); Versionshistorie im Menü aufrufbar"
+      ]
+    },
+    {
+      "version": "0.9",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "PC-Modus: direkt am PC spielen; Analysedatei, LIESMICH, Tests und Projektdokumentation"
+      ]
+    },
+    {
+      "version": "0.8",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Tablet-Modus: ein Gerät wird weitergereicht, Sperrbildschirm bei der Übergabe"
+      ]
+    },
+    {
+      "version": "0.7",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Auswahl vor dem Start: Dodge City als Kontrollkästchen, einfacher Modus, 1 bis 6 Menschen, 3 bis 8 Spieler"
+      ]
+    },
+    {
+      "version": "0.6",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Computergegner"
+      ]
+    },
+    {
+      "version": "0.5",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Handy-Ansicht: Rolle und Handkarten geheim am eigenen Handy"
+      ]
+    },
+    {
+      "version": "0.4",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Server mit Fernseher-Ansicht und start.bat"
+      ]
+    },
+    {
+      "version": "0.3",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Spiellogik: Karten, Charaktere und Erweiterung Dodge City"
+      ]
+    },
+    {
+      "version": "0.2",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Regeln aus dem Programmcode und Regeltexten im Netz festgelegt, Rollenverteilung je Spielerzahl"
+      ]
+    },
+    {
+      "version": "0.1",
+      "datum": "vor 20.12.2026",
+      "aenderungen": [
+        "Analyse der .ipa-Dateien: Kartenverteilung, Charaktere, Grafiken und Töne aus der App ausgelesen"
+      ]
+    }
+  ]
 }

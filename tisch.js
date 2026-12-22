@@ -237,7 +237,7 @@
       <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
       ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
     const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
-    const mth = L.mt * u, mtBottom = hBottom - hh - u * 0.8;
+    const mth = L.mt * u, mtBottom = hBottom - hh * 1.45 - u * 2.4;   // über der angehobenen Handkarte: nichts wird verdeckt
     const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2, pilesLeft = rc.x - L.pile * u - u * 1.5;
     const mtRight = (mtBottom - mth < pilesBottom) ? Math.min(mx - Pm * 0.3, pilesLeft - u) : mx - Pm * 0.3;
     h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
@@ -251,7 +251,7 @@
     if (req && req.type === 'turn') h += `<button class="red${ui.hint && ui.hint.end ? ' hint' : ''}" id="endBtn">Zug beenden</button>`;
     h += '</div>';
     h += selBar(hBottom - hh * 1.45 - u * 2, hLeft, u);
-    if (WS().marker !== 2 && WS().marker !== 3 && (me.table.some(c => c.fresh))) h += `<div class="legend" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth - u * 4).toFixed(1)}px">★ = erst ab deiner nächsten Runde einsetzbar</div>`;
+    if (WS().marker !== 2 && WS().marker !== 3 && (me.table.some(c => c.fresh))) h += `<div class="legend" style="left:${(F.x + u * 0.4).toFixed(1)}px;top:${(F.y + F.h * 0.5).toFixed(1)}px">★ = erst ab deiner nächsten Runde einsetzbar</div>`;
     h += guideHtml();
     if (ui.abOpen && abs.length) h += `<div class="abpanel">${abs.map(m => abilityHtml(m)).join('')}</div>`;
     h += overlays();

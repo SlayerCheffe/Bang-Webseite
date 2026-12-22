@@ -278,3 +278,6 @@ html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #goov .gobox h2 { margin: 0 0 8px; color: #f3dca0; }
 #goov .gobox p { margin: 6px 0; line-height: 1.35; }
 #goov .gobox button { font-size: 24px; padding: 12px 28px; margin-top: 10px; }
+
+/* Version 1.4: Erklärung zum Stern am linken Rand, senkrecht, stört nichts */
+#board .legend { writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); font-size: calc(var(--u) * 2.1); padding: 8px 1px; z-index: 1; opacity: .85; }
