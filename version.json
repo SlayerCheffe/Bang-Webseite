@@ -1,14 +1,6 @@
 {
-  "version": "1.6",
+  "version": "1.5",
   "historie": [
-    {
-      "version": "1.6",
-      "datum": "22.12.2026",
-      "aenderungen": [
-        "Webseite: deine ausgelegten Karten liegen direkt über deinen Handkarten (nicht mehr mitten im Feld, das wie ein Gegnerplatz aussah) mit der Beschriftung „Vor dir“",
-        "Webseite: Umschalter „Vor dir“ / „Handkarten“ neben „Zug beenden“ zeigt anstelle der Handkarten deine ausgelegten Karten groß; auch dort lassen sich Karten antippen und spielen"
-      ]
-    },
     {
       "version": "1.5",
       "datum": "22.12.2026",
@@ -19,7 +11,9 @@
         "Alles Offene (Tisch, Stapel, ausgelegte Karten der anderen) zeigt nur noch der Fernseher",
         "Angriffe, gegen die du nichts tun kannst, werden jetzt auch beim Server-Spiel mit „OK“ gezeigt (wie auf der Webseite)",
         "Webseite: eigene ausgelegte Karten liegen höher über deinen Handkarten und werden von einer angehobenen Karte nicht mehr verdeckt",
-        "Webseite: die Erklärung zum Stern („erst ab deiner nächsten Runde einsetzbar“) steht jetzt dünn am linken Rand und stört nicht mehr"
+        "Webseite: die Erklärung zum Stern („erst ab deiner nächsten Runde einsetzbar“) steht jetzt dünn am linken Rand und stört nicht mehr",
+        "Webseite: deine ausgelegten Karten liegen direkt über deinen Handkarten (nicht mehr mitten im Feld, das wie ein Gegnerplatz aussah) mit der Beschriftung „Vor dir“",
+        "Webseite: Umschalter „Vor dir“ / „Handkarten“ neben „Zug beenden“ zeigt anstelle der Handkarten deine ausgelegten Karten groß; auch dort lassen sich Karten antippen und spielen"
       ]
     },
     {
