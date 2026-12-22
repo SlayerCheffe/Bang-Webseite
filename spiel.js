@@ -62,6 +62,19 @@ const ACTIVE_GREEN = ['KNIFE', 'DERRINGER', 'PEPPERBOX', 'BUFFALO_RIFLE', 'HOWIT
 const EXTRA_DISCARD = ['WHISKY', 'TEQUILA', 'BRAWL', 'SPRINGFIELD', 'RAG_TIME'];
 const SYMBOL_NAMES = { glueck: 'Glück', dynamit: 'Dynamit', tipi: 'Tipi' };
 
+// Spieler mit dem Namen „Du“: Verlaufstexte in die zweite Person setzen („Du ziehst“, „auf dich“).
+const DU_VERB = { zieht: 'ziehst', spielt: 'spielst', erhält: 'erhältst', wirft: 'wirfst', ist: 'bist', entkommt: 'entkommst', bleibt: 'bleibst', nutzt: 'nutzt', übernimmt: 'übernimmst', deckt: 'deckst', nimmt: 'nimmst', sieht: 'siehst', verteilt: 'verteilst', zeigt: 'zeigst', darf: 'darfst', steckt: 'steckst', legt: 'legst', gibt: 'gibst', trinkt: 'trinkst', benutzt: 'benutzt', fordert: 'forderst', muss: 'musst', verliert: 'verlierst', hat: 'hast', entkam: 'entkamst' };
+const DU_OBJ = { auf: 'dich', gegen: 'dich', für: 'dich', von: 'dir', bei: 'dir', zu: 'dir', fordert: 'dich', steckt: 'dich', schützt: 'dich' };
+function duText(t) {
+  if (!/\bDu\b/.test(t)) return t;
+  t = t.replace(/(^|[.!?] )Du (\(.*?\) )?([a-zäöü]+)/g, (m, a, k, v) => {
+    return DU_VERB[v] ? `${a}Du ${k || ''}${DU_VERB[v]}` : m;
+  });
+  t = t.replace(/\b(auf|gegen|für|von|bei|zu|fordert|forderst|steckt|steckst|schützt) Du\b/g, (m, w) => `${w} ${DU_OBJ[w.replace('forderst', 'fordert').replace('steckst', 'steckt')]}`);
+  if (/(^|[.!?] )Du /.test(t)) t = t.replace(/ und zieht\b/g, ' und ziehst').replace(/ und erhält\b/g, ' und erhältst').replace(/ und behält\b/g, ' und behältst').replace(/ und gewinnt\b/g, ' und gewinnst').replace(/ und verliert\b/g, ' und verlierst').replace(/\bsein(e|en)? (?=Fähigkeit|Ziel|zweite|Karte)/g, (m, e) => `dein${e || ''} `);
+  return t;
+}
+
 class GameOver extends Error {}
 // Karten, die gezielt einen Gegner treffen (Turnier: „Schießkarten“)
 const SHOOT_CARDS = ['BANG', 'PUNCH', 'SPRINGFIELD', 'KNIFE', 'DERRINGER', 'PEPPERBOX', 'BUFFALO_RIFLE'];
@@ -220,8 +233,8 @@ class Game extends EventEmitter {
   get alive() { return this.players.filter(p => p.alive); }
   get turnPlayer() { return this.players[this.turnIdx]; }
   changed() { this.emit('change'); }
-  say(text) { this.log.push(text); if (this.log.length > 60) this.log.shift(); this.changed(); }
-  fx(o) { o.seq = ++this.fxSeq; this.fxList.push(o); if (this.fxList.length > 30) this.fxList.shift(); if (o.text) this.say(o.text); else this.changed(); }
+  say(text) { text = duText(text); this.log.push(text); if (this.log.length > 60) this.log.shift(); this.changed(); }
+  fx(o) { if (o.text) o.text = duText(o.text); o.seq = ++this.fxSeq; this.fxList.push(o); if (this.fxList.length > 30) this.fxList.shift(); if (o.text) this.say(o.text); else this.changed(); }
   pname(p) { return p.name; }
 
   ability(p, key) {

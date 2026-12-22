@@ -24,7 +24,10 @@
         "Sprechblasen bei den Spielern, im Spielmenü abschaltbar",
         "Fernseher: derselbe Tisch im Original-Stil wie auf der Webseite, gespielte Karten wandern über den Tisch",
         "Übungsspiele je Rolle auch am Fernseher mit Handy",
-        "Handy: Rolle durch Antippen eines Mitspielers schätzen, Karte auf den Gegner ziehen, Töne, großer Umschalter „Vor dir groß“"
+        "Handy: Rolle durch Antippen eines Mitspielers schätzen, Karte auf den Gegner ziehen, Töne, großer Umschalter „Vor dir groß“",
+        "Neu: BANG.exe (Windows) startet das Spiel in einem eigenen Vollbildfenster ohne Adresszeile und Favoriten; beenden mit Alt+F4",
+        "Fernseher-Startseite passt sich an Bildschirm und Zoom an, QR-Code vollständig sichtbar; reicht der Platz nicht, kann gescrollt werden",
+        "Verlauf: „Du ziehst“, „Du spielst“, „auf dich“ statt „Du zieht“, „auf Du“"
       ]
     },
     {

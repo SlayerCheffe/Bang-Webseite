@@ -427,3 +427,19 @@ body.tv #waitbar { position: absolute; left: 14px; bottom: 10px; z-index: 30; ma
 .pguide { border: 2px solid #7ee05a; }
 body.pgame .hand img { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
 body.pgame .hand .card { -webkit-user-select: none; user-select: none; }
+
+/* Fernseher-Startseite: an den Bildschirm anpassen, sonst scrollen (22.12.) */
+body.tv.lob { overflow: auto; height: auto; min-height: 100vh; }
+body.tv.lob #lobby { margin: 8px auto; padding: 16px 32px; }
+body.tv.lob #lobby h1.bang { font-size: 64px; margin: 0; }
+body.tv.lob #lobby .sub { margin-bottom: 8px; }
+#overlay.show { justify-content: safe center; }
+@media (min-aspect-ratio: 4/3) and (min-width: 700px) {
+  body.tv.lob #lobby { max-width: 1500px; width: 96vw; box-sizing: border-box; }
+  body.tv.lob .lobbygrid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; }
+  body.tv.lob .lobbygrid > div:first-child { columns: 2; column-gap: 32px; }
+  body.tv.lob .lobbygrid > div:first-child > * { break-inside: avoid; }
+  body.tv.lob #startBtn { margin-top: 10px; padding: 10px; }
+}
+body.tv.lob .url, body.tv.lob .url * { white-space: nowrap; }
+body.tv.lob #urls { font-size: 26px; }
