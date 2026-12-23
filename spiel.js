@@ -171,17 +171,30 @@ class Game extends EventEmitter {
 
   // ---------- Übungsspiel: feste Rollen, Charaktere, Handkarten und Kartenstapel ----------
   applyScenario(sc) {
-    const pool = buildDeck(false);
-    const take = key => { const j = pool.findIndex(c => k(c) === key); return j < 0 ? null : pool.splice(j, 1)[0]; };
+    let id = 2000;
+    const mk = key => ({ id: id++, t: KEY[key], s: null });
     this.players.forEach((p, i) => {
-      p.hand = ((sc.hands && sc.hands[i]) || []).map(take).filter(Boolean);
-      p.table = ((sc.tables && sc.tables[i]) || []).map(take).filter(Boolean);
+      p.hand = ((sc.hands && sc.hands[i]) || []).map(mk);
+      p.table = ((sc.tables && sc.tables[i]) || []).map(mk);
       if (sc.life && sc.life[i]) p.life = Math.min(sc.life[i], p.maxLife);
     });
-    const top = (sc.top || []).map(take).filter(Boolean);
-    const filler = []; let id = 1000;
-    for (let n = 0; n < 80; n++) filler.push({ id: id++, t: KEY[sc.filler[n % sc.filler.length]], s: null });
-    this.deck = filler.concat(top.reverse());
+    // Feste Stapel: Zugkarten, Zusatzkarten (Postkutsche usw.) und General Store gehören dem Übungsspiel,
+    // damit die eigenen Karten in jedem Durchgang gleich kommen – egal, was die Gegner tun.
+    this.mine = (sc.turns || []).flat().map(mk);
+    this.bonus = (sc.bonus || []).map(mk);
+    this.store = (sc.store || []).map(mk);
+    this.after = 0; this.mineMk = mk; this.myTurns = 0; this.barrelNo = 0; this.dynNo = 0;
+    const filler = []; let fid = 1000;
+    for (let n = 0; n < 300; n++) filler.push({ id: 3000 + fid++, t: KEY[sc.filler[n % sc.filler.length]], s: null });
+    this.deck = filler;
+  }
+  // Zufall nur außerhalb der Übungsspiele
+  rnd(n) { return this.scenario ? 0 : Math.floor(Math.random() * n); }
+  ownCard(p, queue) {
+    if (!this.scenario || p.i !== 0 || !queue) return null;
+    if (queue.length) return queue.shift();
+    if (queue === this.mine) return this.mineMk(this.after++ % 2 ? 'BEER' : 'BANG');   // nach dem Plan: immer abwechselnd BANG! und Bier
+    return null;
   }
 
   // ---------- Spielstand (Autosave) und Neustart ----------
@@ -290,7 +303,7 @@ class Game extends EventEmitter {
   }
   draw(p, n) {
     let got = 0;
-    for (let j = 0; j < n; j++) { const c = this.drawCard(); if (!c) break; p.hand.push(c); got++; }
+    for (let j = 0; j < n; j++) { const c = this.ownCard(p, this.bonus) || this.drawCard(); if (!c) break; p.hand.push(c); got++; }
     return got;
   }
   toDiscard(c) { if (c) { delete c.fresh; this.discard.push(c); } }
@@ -449,6 +462,7 @@ class Game extends EventEmitter {
   async turn(p) {
     if (!p.ai && p.alive && this.onSave) { try { this.onSave(this.snapshot()); } catch (e) { /* Speichern ist nur eine Zugabe */ } }
     p.bangs = 0; p.flags = {}; this.rec.turnNo++;
+    if (this.scenario && p.i === 0) this.myTurns++;
     for (const c of p.table) delete c.fresh;
     this.fx({ sound: 'pass_turn', kind: 'turn', to: p.i, text: `${p.name} ist am Zug.` });
     if (p.char === 'VERA_CUSTER' && !this.easy) await this.veraChoose(p);
@@ -529,6 +543,15 @@ class Game extends EventEmitter {
   }
 
   async extract(p, reason) {
+    if (this.scenario) {   // Übung: Ziehkontrollen laufen immer gleich ab
+      let s = null;
+      if (reason === 'Dynamit') { if (++this.dynNo === 3) s = 'dynamit'; }
+      else if (p.i === 0 && reason !== 'Gefängnis' && ++this.barrelNo % 2 === 1) s = 'glueck';
+      const c = { id: 2900, t: KEY.BEER, s };
+      const good = reason === 'Dynamit' ? s !== 'dynamit' : s === 'glueck';
+      this.fx({ sound: good ? 'good_luck' : 'bad_luck', kind: 'reveal', cards: [c], to: p.i, text: `${p.name} zieht für ${reason}: ${cname(c)} (Symbol: ${SYMBOL_NAMES[s] || 'keins'}).` });
+      return c;
+    }
     let card;
     if (this.ability(p, 'LUCKY_DUKE')) {
       const a = this.drawCard(), b = this.drawCard();
@@ -608,7 +631,7 @@ class Game extends EventEmitter {
         const pick = await this.choose(p, 'Jesse Jones: Woher nimmst du die erste Karte?', opts, [1], { purpose: 'jesse' });
         if (pick[0] !== 'deck') {
           const q = this.players[+pick[0].slice(1)];
-          const c = q.hand.splice(Math.floor(Math.random() * q.hand.length), 1)[0];
+          const c = q.hand.splice(this.rnd(q.hand.length), 1)[0];
           p.hand.push(c); first = true; this.hostile(p, q);
           this.fx({ sound: 'card_raise', from: q.i, to: p.i, text: `${p.name} nimmt eine Karte aus der Hand von ${q.name}.` });
         }
@@ -619,8 +642,8 @@ class Game extends EventEmitter {
         { id: 'discard', label: `Vom Ablagestapel: ${cname(top)}`, card: { id: top.id, t: top.t, s: top.s } }, { id: 'deck', label: 'Vom Nachziehstapel' }], [1], { purpose: 'pedro' });
       if (pick[0] === 'discard') { p.hand.push(this.discard.pop()); first = true; this.fx({ sound: 'card_raise', to: p.i, text: `${p.name} nimmt ${cname(top)} vom Ablagestapel.` }); }
     }
-    if (!first) this.draw(p, 1);
-    const second = this.drawCard();
+    if (!first) { const c = this.ownCard(p, this.mine) || this.drawCard(); if (c) p.hand.push(c); }
+    const second = this.ownCard(p, this.mine) || this.drawCard();
     if (second) {
       p.hand.push(second);
       if (ab('BLACK_JACK')) {
@@ -847,7 +870,7 @@ class Game extends EventEmitter {
     const verb = mode === 'steal' ? 'nehmen' : 'abwerfen lassen';
     const pick = await this.choose(p, `${cname(c)}: Welche Karte von ${tgt.name} willst du ${verb}?`, opts, [1], { purpose: 'target_card', mode, owner: tgt.i });
     let card;
-    if (pick[0] === 'hand') card = tgt.hand.splice(Math.floor(Math.random() * tgt.hand.length), 1)[0];
+    if (pick[0] === 'hand') card = tgt.hand.splice(this.rnd(tgt.hand.length), 1)[0];
     else card = this.takeFromTable(tgt, +pick[0].slice(1));
     if (mode === 'steal') {
       p.hand.push(card);
@@ -860,7 +883,7 @@ class Game extends EventEmitter {
 
   async generalStore(p) {
     const n = this.alive.length;
-    let cs = []; for (let j = 0; j < n; j++) { const c = this.drawCard(); if (c) cs.push(c); }
+    let cs = []; for (let j = 0; j < n; j++) { const c = (this.scenario && this.store.length ? this.store.shift() : null) || this.drawCard(); if (c) cs.push(c); }
     this.fx({ sound: 'card_turn', kind: 'reveal', cards: cs.slice(), text: `General Store: ${cs.length} Karten liegen aus.` });
     for (const q of this.orderFrom(p)) {
       if (!cs.length) break;
@@ -981,7 +1004,7 @@ class Game extends EventEmitter {
     if (p.life <= 0) { await this.eliminate(p, src); return; }
     if (this.ability(p, 'BART_CASSIDY')) { this.draw(p, n); this.fx({ sound: 'card_comes', to: p.i, text: `Bart Cassidy zieht ${n} Karte${n > 1 ? 'n' : ''}.` }); }
     if (this.ability(p, 'EL_GRINGO') && src && src !== p && src.alive && src.hand.length) {
-      const c = src.hand.splice(Math.floor(Math.random() * src.hand.length), 1)[0];
+      const c = src.hand.splice(this.rnd(src.hand.length), 1)[0];
       p.hand.push(c);
       this.fx({ sound: 'card_raise', from: src.i, to: p.i, text: `El Gringo nimmt eine Karte aus der Hand von ${src.name}.` });
     }
@@ -1076,7 +1099,7 @@ class Game extends EventEmitter {
   }
   tvView() {
     return {
-      kind: 'game', players: this.players.map(p => this.publicPlayer(p)), turn: this.turnIdx, deck: this.deck.length,
+      kind: 'game', practiceTurn: this.scenario ? this.myTurns : undefined, players: this.players.map(p => this.publicPlayer(p)), turn: this.turnIdx, deck: this.deck.length,
       discard: this.discard.length ? (({ id, t, s }) => ({ id, t, s }))(this.discard[this.discard.length - 1]) : null,
       log: this.log.slice(-14), fx: this.fxList.slice(-12), pending: this.pendingInfo(), over: this.over,
       easy: this.easy, dodgeCity: this.dodgeCity, round: this.round,

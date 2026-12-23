@@ -443,3 +443,14 @@ body.tv.lob #lobby .sub { margin-bottom: 8px; }
 }
 body.tv.lob .url, body.tv.lob .url * { white-space: nowrap; }
 body.tv.lob #urls { font-size: 26px; }
+
+/* PC-Modus: Spieltisch über das ganze Fenster */
+body.pcmode #playerFrame { width: 100vw; border: 0; }
+body.pcmode #table { right: 0; }
+body.pcmode #board, body.pcmode #waitbar, body.pcmode #skipbar { display: none; }
+body.pcmode #overlay { z-index: 50; }
+/* Namen am PC: fester Platz, damit sich die Schriftgröße nicht mit der Spielerzahl ändert */
+#seatArea.fixed { height: 250px; overflow-y: auto; }
+#escMenu { position: fixed; inset: 0; z-index: 90; background: #000a; display: flex; align-items: center; justify-content: center; }
+#escMenu > div { background: #1d3b22; border: 3px solid #ffd34d; border-radius: 16px; padding: 24px 40px; display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: 28px; }
+body.pcmode #cornerBody:not(.min) { background: #172619f5; border: 2px solid #ffd34d; border-radius: 12px; padding: 4px 10px 10px; }

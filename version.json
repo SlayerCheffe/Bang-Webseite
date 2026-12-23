@@ -1,6 +1,17 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "historie": [
+    {
+      "version": "1.6",
+      "datum": "23.12.2026",
+      "aenderungen": [
+        "Übungsspiele neu: für jede Rolle ein längeres Spiel mit vielen verschiedenen Karten (auch aus Dodge City); du ziehst in jedem Durchgang dieselben Karten in derselben Reihenfolge, mit Erklärung zu jedem Zug",
+        "Knopf „Spiel beenden“ auf der Startseite und im Menü (PC und Fernseher): schließt das Spiel komplett, nach Bestätigung mit „Ja, beenden“",
+        "Esc-Taste öffnet und schließt das Menü",
+        "PC-Modus sieht jetzt aus wie die Webseite: deine Karten unten am Spieltisch statt einer Ansicht rechts daneben; bei mehreren Menschen werden die Karten beim Weiterreichen verdeckt",
+        "PC-Startseite: die Schrift ändert ihre Größe nicht mehr, wenn die Zahl der Menschen geändert wird"
+      ]
+    },
     {
       "version": "1.5",
       "datum": "22.12.2026",
