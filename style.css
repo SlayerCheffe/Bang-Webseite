@@ -454,3 +454,15 @@ body.pcmode #overlay { z-index: 50; }
 #escMenu { position: fixed; inset: 0; z-index: 90; background: #000a; display: flex; align-items: center; justify-content: center; }
 #escMenu > div { background: #1d3b22; border: 3px solid #ffd34d; border-radius: 16px; padding: 24px 40px; display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: 28px; }
 body.pcmode #cornerBody:not(.min) { background: #172619f5; border: 2px solid #ffd34d; border-radius: 12px; padding: 4px 10px 10px; }
+
+/* Letzte Züge: Kopfzeile bleibt oben stehen */
+.xtop { position: sticky; top: -18px; background: #1d3b22; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; z-index: 2; }
+.xtop h2 { margin: 0; flex: 1; }
+.xtop button { font-size: 18px; padding: 10px 16px; }
+.xhead { margin: 12px 0 0; }
+.xhead small { font-weight: normal; opacity: .7; }
+.xplay[data-card] { cursor: pointer; }
+.xnote { align-self: flex-start; max-width: 150px; background: #0005; border-radius: 8px; padding: 6px 8px; font-size: 13px; line-height: 1.25; }
+.xend { font-size: 22px; text-align: center; margin: 8px 0; }
+.xcopy { width: 100%; height: 130px; margin-bottom: 8px; }
+#bigcard.pinned { z-index: 250; }

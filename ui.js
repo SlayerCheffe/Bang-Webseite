@@ -15,6 +15,19 @@ B.modal = function (html, opts) {
   ov.addEventListener('click', (e) => { if (e.target === ov && !opts.sticky) api.close(); });
   return api;
 };
+// Esc: alle offenen Fenster schließen (wie ihr Knopf „Zurück/Schließen“); true, wenn etwas offen war
+B.closeAll = function () {
+  let any = false;
+  const big = document.getElementById('bigcard');
+  if (big && big.classList.contains('pinned')) { B.bigHide(true); any = true; }
+  for (const ov of Array.from(document.querySelectorAll('.modal')).reverse()) {
+    any = true;
+    const b = ov.querySelector('[data-back], [data-xclose], #mBack') || ov.querySelector('[data-yes]');
+    if (b) b.click(); else ov.click();
+  }
+  return any;
+};
+window.BangCloseAll = () => B.closeAll();
 B.confirmBox = function (title, lines, yesText, noText) {
   return new Promise((resolve) => {
     const m = B.modal(`<h2>${esc(title)}</h2>${(lines || []).map(l => `<p>${l}</p>`).join('')}

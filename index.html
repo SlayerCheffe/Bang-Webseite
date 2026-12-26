@@ -186,7 +186,7 @@
   // Esc öffnet das Menü (auf der Startseite gibt es keins)
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || menuBtn.style.display === 'none') return;
-    e.preventDefault(); if (!document.querySelector('.modal, #goov')) menuBtn.click();
+    e.preventDefault(); if (!B.closeAll() && !document.querySelector('#goov')) menuBtn.click();
   });
   menuBtn.onclick = () => {
     const pr = W.mode().kind === 'practice';
@@ -203,7 +203,7 @@
     const q = id => m.box.querySelector('#' + id);
     // Solange „Letzte Züge“ oder die Pause offen ist, steht das Spiel
     const freeze = (title, html) => { B.post('/api/pause', { on: true }).catch(() => {}); X.open(title, html, null, () => B.post('/api/pause', { on: false }).catch(() => {})); };
-    q('mLast').onclick = () => { m.close(); const v = W.view(); if (v) freeze('Letzte Züge', X.playsHtml(v)); };
+    q('mLast').onclick = () => { m.close(); if (!W.view()) return; const off = () => B.post('/api/pause', { on: false }).catch(() => {}); B.post('/api/pause', { on: true }).catch(() => {}); X.openPlays(off); };
     q('mPause').onclick = () => { m.close(); freeze('⏸ Pause', '<p>Das Spiel steht. „Schließen“ spielt weiter.</p>'); };
     q('mTourT').onclick = () => { m.close(); showTour(); };
     q('mStat').onclick = () => { m.close(); showStats(); };

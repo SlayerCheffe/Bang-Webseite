@@ -56,6 +56,7 @@
   function schedule() { if (!timer) timer = setTimeout(push, 40); }
 
   // ---- ersetzt common.js: B.post und B.listen ----
+  B.protocol = function () { return game ? Promise.resolve(JSON.parse(JSON.stringify(game.protocol()))) : Promise.reject('Kein Spiel.'); };
   B.listen = function (query, cb) { listeners.push(cb); const v = view(); if (v) cb(v); };
   B.post = function (url, body) {
     body = body || {};

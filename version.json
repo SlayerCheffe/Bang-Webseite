@@ -1,6 +1,21 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "historie": [
+    {
+      "version": "1.7",
+      "datum": "26.12.2026",
+      "aenderungen": [
+        "„Letzte Züge“ neu: neuester Zug oben, je Zug eine eigene Zeile „Zug von …“, von links nach rechts in der Reihenfolge, in der es passiert ist",
+        "„Letzte Züge“ zeigt alles, was passiert: Karten mit Ziel, Abwürfe (→ Ablagestapel), Treffer, Heilung, Dynamit, Gefängnis, Ausscheiden; am Spielende wer welche Rolle hatte",
+        "Neuer Knopf „Protokoll kopieren“: das ganze Spiel als Text, jede Karte mit Namen, zum Weiterschicken bei Fehlern",
+        "Karteninfo in „Letzte Züge“ durch Antippen/Anklicken (am PC auch beim Drüberfahren); „Schließen“ steht jetzt oben",
+        "Esc schließt offene Fenster und das Menü mit einem Druck",
+        "Fernseher-/PC-Startseite nutzt die ganze Bildschirmbreite",
+        "Deine ausgelegten Karten liegen direkt vor deiner Figur (nicht mehr bei den Gegnern); eine verrutschte fünfte Karte ist behoben",
+        "Rollen-Symbol etwas tiefer und näher an deinem Bild",
+        "Anzahl Menschen und Computergegner sowie PC/Tablet/Handy bleiben beim nächsten Programmstart gespeichert"
+      ]
+    },
     {
       "version": "1.6",
       "datum": "23.12.2026",

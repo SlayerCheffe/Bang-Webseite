@@ -134,7 +134,7 @@ class Game extends EventEmitter {
     this.round = 0;
     this.over = null;
     this.hostility = {};
-    this.rec = { turnNo: 0, plays: [], elim: [], stats: {} };   // Protokoll für „Letzte Züge“, Auswertung, Turnier
+    this.rec = { turnNo: 0, plays: [], elim: [], stats: {}, events: [] };   // Protokoll für „Letzte Züge“, Auswertung, Turnier
     this.paused = false; this.turbo = false; this.skipping = false;
     this.scenario = opts.scenario || null;
     if (opts.restore) { this.applySnapshot(opts.restore); return; }
@@ -223,7 +223,27 @@ class Game extends EventEmitter {
 
   // ---------- Protokoll ----------
   stat(i) { return this.rec.stats[i] || (this.rec.stats[i] = { cards: 0, shoot: 0, missed: 0, beer: 0, lost: 0 }); }
+  // Vollständiges Protokoll: alles, was am Tisch sichtbar passiert (Karten und Meldungen), in der Reihenfolge
+  ev(o) {
+    if (!this.rec || !this.rec.turnNo) return;
+    const list = this.rec.events || (this.rec.events = []);
+    list.push(Object.assign({ n: this.rec.turnNo, turn: this.turnIdx }, o));
+    if (list.length > 3000) list.shift();
+  }
+  owned(c, p, table) { if (c) (this._own || (this._own = {}))[c.id] = { i: p.i, table: !!table }; return c; }
+  // Alles fürs Fenster „Letzte Züge“ und „Protokoll kopieren“; Rollen nur, soweit aufgedeckt
+  protocol() {
+    const card = (c) => ({ id: c.id, t: c.t, s: c.s });
+    return {
+      players: this.players.map(p => ({ i: p.i, name: p.name, ai: p.ai, char: p.char, life: p.life, maxLife: p.maxLife, alive: p.alive, role: p.revealed || this.over ? p.role : null, table: p.table.map(card), cards: p.hand.length })),
+      events: this.rec.events || [], over: this.over, review: this.over ? this.review() : null, turnNo: this.rec.turnNo,
+      easy: this.easy, dodgeCity: this.dodgeCity,
+    };
+  }
   played(p, c, to, info) {
+    const list = this.rec.events || [];
+    for (let j = list.length - 1; j >= 0 && j >= list.length - 10; j--) if (list[j].d && list[j].c.id === c.id) { list.splice(j, 1); break; }
+    this.ev({ c: { id: c.id, t: c.t, s: c.s }, who: p.i, to: to && to !== p ? to.i : null });
     const st = this.stat(p.i); st.cards++;
     if (info && info.shoot) st.shoot++;
     if (info && info.missed) st.missed++;
@@ -246,7 +266,7 @@ class Game extends EventEmitter {
   get alive() { return this.players.filter(p => p.alive); }
   get turnPlayer() { return this.players[this.turnIdx]; }
   changed() { this.emit('change'); }
-  say(text) { text = duText(text); this.log.push(text); if (this.log.length > 60) this.log.shift(); this.changed(); }
+  say(text) { text = duText(text); this.ev({ x: text }); this.log.push(text); if (this.log.length > 60) this.log.shift(); this.changed(); }
   fx(o) { if (o.text) o.text = duText(o.text); o.seq = ++this.fxSeq; this.fxList.push(o); if (this.fxList.length > 30) this.fxList.shift(); if (o.text) this.say(o.text); else this.changed(); }
   pname(p) { return p.name; }
 
@@ -299,16 +319,27 @@ class Game extends EventEmitter {
       this.discard = [top];
       this.fx({ sound: 'card_mescola', text: 'Der Ablagestapel wird neu gemischt.' });
     }
-    return this.deck.pop() || null;
+    const c = this.deck.pop() || null;
+    if (c && this._own) delete this._own[c.id];
+    return c;
   }
   draw(p, n) {
     let got = 0;
     for (let j = 0; j < n; j++) { const c = this.ownCard(p, this.bonus) || this.drawCard(); if (!c) break; p.hand.push(c); got++; }
     return got;
   }
-  toDiscard(c) { if (c) { delete c.fresh; this.discard.push(c); } }
-  takeFromHand(p, id) { const j = p.hand.findIndex(c => c.id === id); return j < 0 ? null : p.hand.splice(j, 1)[0]; }
-  takeFromTable(p, id) { const j = p.table.findIndex(c => c.id === id); return j < 0 ? null : p.table.splice(j, 1)[0]; }
+  toDiscard(c) {
+    if (!c) return;
+    delete c.fresh; this.discard.push(c);
+    const own = this._own && this._own[c.id];
+    if (!own) return;
+    delete this._own[c.id];
+    // eine gerade ausgespielte Handkarte steht schon im Protokoll
+    if (!own.table && (this.rec.events || []).slice(-10).some(e => e.c && !e.d && e.c.id === c.id)) return;
+    this.ev({ c: { id: c.id, t: c.t, s: c.s }, who: own.i, d: 1 });
+  }
+  takeFromHand(p, id) { const j = p.hand.findIndex(c => c.id === id); return j < 0 ? null : this.owned(p.hand.splice(j, 1)[0], p); }
+  takeFromTable(p, id) { const j = p.table.findIndex(c => c.id === id); return j < 0 ? null : this.owned(p.table.splice(j, 1)[0], p, true); }
   findCard(p, id) { return p.hand.find(c => c.id === id) || p.table.find(c => c.id === id); }
   hostile(a, b) { if (a && b && a !== b) this.hostility[a.i][b.i] = (this.hostility[a.i][b.i] || 0) + 1; }
   heal(p, n) {
@@ -498,6 +529,7 @@ class Game extends EventEmitter {
     }
     await this.phase1(p);
     this.checkSuzy();
+    this.ev({ x: `${p.name} hat nach dem Ziehen ${p.hand.length} Karten und ${p.life} Leben.` });
     // Phase 2
     for (let guard = 0; guard < 500 && p.alive; guard++) {
       const moves = this.legalMoves(p);
@@ -870,7 +902,7 @@ class Game extends EventEmitter {
     const verb = mode === 'steal' ? 'nehmen' : 'abwerfen lassen';
     const pick = await this.choose(p, `${cname(c)}: Welche Karte von ${tgt.name} willst du ${verb}?`, opts, [1], { purpose: 'target_card', mode, owner: tgt.i });
     let card;
-    if (pick[0] === 'hand') card = tgt.hand.splice(this.rnd(tgt.hand.length), 1)[0];
+    if (pick[0] === 'hand') card = this.owned(tgt.hand.splice(this.rnd(tgt.hand.length), 1)[0], tgt);
     else card = this.takeFromTable(tgt, +pick[0].slice(1));
     if (mode === 'steal') {
       p.hand.push(card);
@@ -1034,6 +1066,7 @@ class Game extends EventEmitter {
     this.rec.elim.push({ p: p.i, killer: killer && killer !== p ? killer.i : null, n: this.rec.turnNo });
     this.fx({ sound: 'death', kind: 'death', to: p.i, text: `${p.name} ist ausgeschaltet! Rolle: ${ROLE_NAMES[p.role]}.` });
     const cards = p.hand.concat(p.table); p.hand = []; p.table = [];
+    cards.forEach(c => this.owned(c, p));
     const vulture = this.alive.find(q => this.ability(q, 'VULTURE_SAM'));
     if (vulture) { cards.forEach(c => { delete c.fresh; vulture.hand.push(c); }); if (cards.length) this.fx({ sound: 'card_raise', to: vulture.i, text: `Vulture Sam nimmt die Karten von ${p.name}.` }); }
     else cards.forEach(c => this.toDiscard(c));
@@ -1051,7 +1084,7 @@ class Game extends EventEmitter {
     if (killer && killer.alive && killer !== p) {
       if (p.role === 'outlaw') { this.draw(killer, 3); this.fx({ sound: 'jingle_unlock', to: killer.i, text: `Ein Gesetzloser wurde ausgeschaltet! ${killer.name} erhält 3 Karten.` }); }
       if (p.role === 'deputy' && killer.role === 'sheriff') {
-        killer.hand.concat(killer.table).forEach(c => this.toDiscard(c)); killer.hand = []; killer.table = [];
+        killer.hand.concat(killer.table).forEach(c => this.toDiscard(this.owned(c, killer))); killer.hand = []; killer.table = [];
         this.fx({ sound: 'bad_luck', to: killer.i, text: 'NEEEIN! Der Sheriff hat einen Hilfssheriff ausgeschaltet und verliert alle Karten!' });
       }
     }

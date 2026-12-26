@@ -97,6 +97,7 @@ B.post = function (url, body) {
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
     .then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Fehler'))));
 };
+B.protocol = function () { return fetch('/api/protocol').then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Fehler')))); };
 B.listen = function (query, onState) {
   let es;
   const open = () => {

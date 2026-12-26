@@ -241,12 +241,14 @@
       <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
       ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
     const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
-    const mth = L.mt * u, mtBottom = hBottom - hh - u * 0.9;   // direkt über den Handkarten; „Vor dir“ schaltet die Handkarten-Reihe auf diese Karten um
-    const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2, pilesLeft = rc.x - L.pile * u - u * 1.5;
-    const mtRight = (mtBottom - mth < pilesBottom) ? Math.min(mx - Pm * 0.3, pilesLeft - u) : mx - Pm * 0.3;
+    // Ausgelegte Karten immer direkt vor dem eigenen Bild: ohne Handkarten ganz unten, sonst darüber
+    const mtBottom = S.hand.length ? hBottom - hh - u * 0.3 : hBottom;   // „Vor dir“ schaltet die Handkarten-Reihe auf diese Karten um
+    const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2;
+    const mth = Math.min(L.mt * u, Math.max(L.mt * u * 0.55, mtBottom - pilesBottom - u * 0.5));   // nicht in die Tischmitte ragen
+    const mtRight = mx - Pm * 0.5;
     h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
     if (ui.showTbl && !me.table.length) ui.showTbl = false;
-    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth - u * 3.5).toFixed(1)}px">Vor dir ▸ groß</button>`;
+    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth - u * 3.5).toFixed(1)}px">Vor dir ▸ groß</button>`;
     h += `<div class="mytable" id="mytable" ${ui.showTbl ? 'hidden' : ''} style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
     h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh * 1.45 - u * 2).toFixed(1)}px;height:${(hh * 1.45 + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
     // Knöpfe unten rechts

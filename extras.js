@@ -11,15 +11,69 @@
   const charName = (k) => { const B = UI(); return B ? B.charName(k) : k; };
 
   // ---------- Letzte Züge ----------
-  function playsHtml(v) {
-    const B = UI(), P = v.players, out = [];
-    let turn = null;
-    for (const x of (v.plays || []).slice().reverse()) {
-      if (x.n !== turn) { if (turn !== null) out.push('</div>'); turn = x.n; out.push('<div class="xturn">'); }
-      out.push(`<div class="xplay">${B.card(x.card).outerHTML}<b>${h(P[x.who].name)}</b>${x.to != null ? `<span>→ ${h(P[x.to].name)}</span>` : ''}</div>`);
+  // Neuester Zug oben; innerhalb eines Zuges von links nach rechts in der Reihenfolge, in der es passiert ist.
+  function turnsOf(pr) {
+    const turns = [];
+    for (const e of pr.events || []) {
+      let t = turns[turns.length - 1];
+      if (!t || t.n !== e.n) turns.push(t = { n: e.n, turn: e.turn, list: [] });
+      t.list.push(e);
     }
-    if (turn !== null) out.push('</div>');
-    return out.length ? `<p class="xsmall">Neueste zuerst. Jeder Block ist ein Zug.</p>${out.join('')}` : '<p>Es wurde noch keine Karte gespielt.</p>';
+    return turns;
+  }
+  function playsHtml(pr) {
+    const B = UI(), P = pr.players, out = [];
+    for (const t of turnsOf(pr).reverse()) {
+      out.push(`<h3 class="xhead">Zug von ${h(P[t.turn].name)} <small>(Zug ${t.n})</small></h3><div class="xturn">`);
+      for (const e of t.list) {
+        if (e.c) out.push(`<div class="xplay" data-card='${JSON.stringify(e.c)}' title="${h(cardText(e.c))}">${B.card(e.c).outerHTML}<b>${h(P[e.who].name)}</b>` +
+          `${e.d ? '<span>→ Ablagestapel</span>' : e.to != null ? `<span>→ ${h(P[e.to].name)}</span>` : ''}</div>`);
+        else out.push(`<div class="xnote">${h(e.x)}</div>`);
+      }
+      out.push('</div>');
+    }
+    const end = pr.over ? `<div class="xend"><b>${h(pr.over.text)}</b></div><h3>Wer hatte welche Rolle</h3><div class="xscroll">${reviewHtml(pr)}</div>` : '';
+    return end + (out.length ? `<p class="xsmall">Neuester Zug oben, im Zug von links nach rechts. Karte antippen für Info.</p>${out.join('')}` : '<p>Es ist noch nichts passiert.</p>');
+  }
+  function cardText(c) {
+    const B = UI(), t = B.types[c.t]; if (!t) return '';
+    return B.cname(c) + (B.summary(c) ? ': ' + B.summary(c) : '') + (c.s ? ' (Symbol: ' + B.SYMBOL[c.s][1] + ')' : '');
+  }
+  // Das ganze Spiel als reiner Text (zum Weiterschicken bei Fehlern)
+  function protocolText(pr) {
+    const B = UI(), P = pr.players;
+    const cn = (c) => B.types[c.t] ? B.types[c.t].name_de + (c.s ? ' [' + B.SYMBOL[c.s][1] + ']' : '') : '?';
+    const L = ['BANG! Protokoll' + (pr.version ? ' – Version ' + pr.version : ''), 'Erweiterung Dodge City: ' + (pr.dodgeCity ? 'ja' : 'nein') + ', einfacher Modus: ' + (pr.easy ? 'ja' : 'nein'), '', 'Spieler (Sitzreihenfolge):'];
+    for (const p of P) L.push(`${p.i + 1}. ${p.name}${p.ai ? ' (Computer)' : ''} – ${charName(p.char)}, Rolle: ${p.role ? RN[p.role] : 'noch verdeckt'}, Leben ${p.life}/${p.maxLife}${p.alive ? '' : ' (ausgeschieden)'}, Handkarten ${p.cards}, vor sich: ${p.table.map(cn).join(', ') || 'nichts'}`);
+    for (const t of turnsOf(pr)) {
+      L.push('', `--- Zug ${t.n}: ${P[t.turn].name} ---`);
+      for (const e of t.list) L.push(e.c ? `${P[e.who].name}: ${e.d ? 'Karte ' + cn(e.c) + ' → Ablagestapel' : 'spielt ' + cn(e.c) + (e.to != null ? ' → ' + P[e.to].name : '')}` : e.x);
+    }
+    if (pr.over) L.push('', 'Ende: ' + pr.over.text, 'Gewonnen: ' + pr.over.winners.map(i => P[i].name).join(', '));
+    return L.join('\n');
+  }
+  function copyText(text, btn) {
+    const done = () => { btn.textContent = '✓ Kopiert'; };
+    const manual = () => {   // ohne https (Handy im WLAN) gibt es keine Zwischenablage-Schnittstelle
+      const a = document.createElement('textarea'); a.className = 'xcopy'; a.value = text; a.readOnly = true;
+      btn.parentNode.parentNode.insertBefore(a, btn.parentNode.nextSibling);
+      a.focus(); a.select(); a.setSelectionRange(0, text.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (ok) { a.remove(); done(); } else btn.textContent = 'Text unten markieren und kopieren';
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, manual); else manual();
+  }
+  function openPlays(onClose) {
+    const B = UI();
+    const version = fetch('version.json').then(r => r.json()).catch(() => fetch('version.json').then(r => r.json())).then(j => j.version).catch(() => '');
+    return Promise.all([B.protocol(), version]).then(([pr, ver]) => {
+      pr.version = ver;
+      const m = B.modal(`<div class="xtop"><h2>Letzte Züge</h2><button class="grey" data-copy>📋 Protokoll kopieren</button><button class="green" data-back data-xclose>Schließen</button></div>${playsHtml(pr)}`, { cls: 'xbox', onClose });
+      m.box.querySelector('[data-xclose]').onclick = () => m.close();
+      m.box.querySelector('[data-copy]').onclick = (e) => copyText(protocolText(pr), e.target);
+      m.box.querySelectorAll('[data-card]').forEach(x => { x.onclick = () => B.bigShow(JSON.parse(x.dataset.card), true); });
+      return m;
+    }).catch(() => { if (onClose) onClose(); });
   }
 
   // ---------- Auswertung nach dem Spiel ----------
@@ -213,6 +267,6 @@
     }
   }
 
-  const X = { speak, open, openTournament, ROLES, playsHtml, reviewHtml, records, statsHtml, ACHIEVEMENTS, earnedIn, achievementsHtml, newTournament, roundScore, addRound, fits, sums, awards, result, tournamentHtml, awardHtml, saying };
+  const X = { speak, open, openPlays, protocolText, openTournament, ROLES, playsHtml, reviewHtml, records, statsHtml, ACHIEVEMENTS, earnedIn, achievementsHtml, newTournament, roundScore, addRound, fits, sums, awards, result, tournamentHtml, awardHtml, saying };
   if (typeof module !== 'undefined' && module.exports) module.exports = X; else window.BangX = X;
 })();

@@ -68,7 +68,7 @@ body.playing { overflow: hidden; padding: 0; position: fixed; inset: 0; width: 1
 #board .ts[data-t="-1"] .tcs .card + .card { margin-right: calc(var(--tcw) * -.42); }
 #board .ts.opp { cursor: pointer; }
 /* Rollen-Knopf an meinem Charakter */
-#board .rolebadge { position: absolute; left: calc(var(--P) * .4); top: calc(var(--P) * -.3); transform: translate(-50%, -50%); z-index: 9; background: #0008; border: 2px solid #ffd34d; border-radius: 8px; padding: 2px 4px !important; display: flex; flex-direction: column; align-items: center; color: #fff; font-size: calc(var(--u) * 2.3) !important; line-height: 1.1; }
+#board .rolebadge { position: absolute; left: calc(var(--P) * .33); top: calc(var(--P) * -.16); transform: translate(-50%, -50%); z-index: 9; background: #0008; border: 2px solid #ffd34d; border-radius: 8px; padding: 2px 4px !important; display: flex; flex-direction: column; align-items: center; color: #fff; font-size: calc(var(--u) * 2.3) !important; line-height: 1.1; }
 #board .rolebadge img { width: calc(var(--u) * 6.4); border-radius: 4px; }
 
 /* Tischmitte: Ziehstapel und Ablage */
@@ -294,3 +294,4 @@ html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #board .skipbar button { font-size: calc(var(--u) * 3); padding: 0 calc(var(--u) * 1.8); height: calc(var(--u) * 7.5); white-space: nowrap; }
 #board #turboBtn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #board #turboBtn.on { background: #ffd34d; color: #2a1a05; }
+#board .mytable { flex-wrap: nowrap; gap: 0; }
