@@ -400,6 +400,13 @@
     if (m.targets.length) return `<div class="ablbl">${names[m.ability]}:</div>${m.targets.map(t => `<button class="${ui.hint && ui.hint.ability === m.ability && ui.hint.target === t ? 'hint' : ''}" data-ab="${m.ability}" data-t="${t}">auf ${esc(pname(t))}</button>`).join('')}`;
     return `<button class="${ui.hint && ui.hint.ability === m.ability ? 'hint' : ''}" data-ab="${m.ability}">${names[m.ability]}</button>`;
   }
+  // „Fähigkeit nutzen“ direkt an der angetippten Handkarte
+  function abBtns(id) {
+    const r = S.request; if (!r || r.type !== 'turn') return '';
+    return r.moves.filter(m => m.act === 'ability' && (m.cards || []).includes(id)).map(m => (m.targets.length
+      ? m.targets.map(t => `<button class="green" data-abc="${m.ability}" data-card="${id}" data-t="${t}">Fähigkeit nutzen → ${esc(pname(t))}</button>`).join('')
+      : `<button class="green" data-abc="${m.ability}" data-card="${id}">Fähigkeit nutzen</button>`)).join('');
+  }
   // Auswahlleiste (Querformat): angetippte Karte ist angehoben und größer, die Leiste zeigt die Möglichkeiten; die anderen Handkarten bleiben benutzbar
   function selBar(handTop, hLeft, u) {
     if (ui.sel == null || isText()) return '';
@@ -413,6 +420,7 @@
       else btns = m.targets.map(ti => `<button class="green${hintCard(c.id) && ui.hint.target === ti ? ' hint' : ''}" data-play="${c.id}" data-t="${ti}">${verb} → ${esc(ti === S.me ? 'dich' : S.players[ti].name)}${ti !== S.me && S.dist[ti] ? ' · ' + S.dist[ti] : ''}</button>`).join('');
       if (m.replaces) btns = `<div class="small warn">⚠ Ersetzt ${esc(B.cname(m.replaces))}</div>` + btns;
     }
+    btns += abBtns(c.id);
     if (discardFor(c.id)) btns += `<button class="grey" data-discard="${c.id}" data-quick="1">Abwerfen</button>`;
     if (!m && !discardFor(c.id)) btns += `<div class="small">${S.request && S.request.type === 'turn' ? 'Jetzt nicht spielbar' : 'Nur ansehen'}</div>`;
     btns += `<button class="grey" data-info="${c.id}">ⓘ Info</button>`;
@@ -433,6 +441,7 @@
       else btns = m.targets.map(ti => `<button class="green${hintCard(c.id) && ui.hint.target === ti ? ' hint' : ''}" data-play="${c.id}" data-t="${ti}">${m.act === 'green' ? 'Benutzen' : 'Spielen'} auf ${esc(pname(ti))}${ti !== S.me && S.dist[ti] ? ' (Abstand ' + S.dist[ti] + ')' : ''}</button>`).join('');
     } else if (S.request && S.request.type === 'turn') btns = '<div class="small">Diese Karte kannst du gerade nicht ausspielen.</div>';
     else btns = '<div class="small">Du kannst die Karte nur ansehen. Ausspielen geht, wenn du dran bist.</div>';
+    btns += abBtns(c.id);
     if (discardFor(c.id)) btns += `<button class="grey" data-discard="${c.id}">Karte abwerfen</button>`;
     const sym = c.s ? `<div class="small">Symbol: ${B.SYMBOL[c.s][1]}</div>` : '';
     return `<div class="sheet" id="sheet"><div class="sbox"><div class="scard" id="sheetCard"></div>
@@ -448,6 +457,7 @@
       else h += `<div class="opt txt ${sel ? 'sel' : ''}${hintOpt(o.id) ? ' hint' : ''}" tabindex="0" data-opt="${esc(o.id)}">${esc(o.label)}</div>`;
     }
     h += '</div><div class="reqbtns">';
+    if (req.back) h += '<button class="grey" id="backBtn">↩ Zurück</button>';
     if (counts.includes(0)) h += `<button class="red" id="none">${esc(req.none || 'Nichts davon')}</button>`;
     const ok = counts.includes(ui.picks.length) && ui.picks.length > 0;
     if (req.options.length) h += `<button class="green" id="okBtn" ${ok ? '' : 'disabled'}>${max > 1 ? `Bestätigen (${ui.picks.length}/${max})` : 'Bestätigen'}</button>`;
@@ -511,6 +521,11 @@
     });
     if (q('okBtn')) q('okBtn').onclick = () => answer({ pick: ui.picks });
     if (q('none')) q('none').onclick = () => answer({ pick: [] });
+    if (q('backBtn')) q('backBtn').onclick = () => answer({ pick: ['__back'] });
+    document.querySelectorAll('#board [data-abc]').forEach(b => b.onclick = () => {
+      const ans = { act: 'ability', ability: b.dataset.abc, card: +b.dataset.card }; if (b.dataset.t != null) ans.target = +b.dataset.t;
+      ui.sel = null; answer(ans);
+    });
     document.querySelectorAll('#board [data-play]').forEach(b => b.onclick = () => doPlay(+b.dataset.play, b.dataset.t != null ? +b.dataset.t : null));
     document.querySelectorAll('#board [data-discard]').forEach(b => b.onclick = async () => {
       const id = +b.dataset.discard; const c = S.hand.find(x => x.id === id);
@@ -762,6 +777,7 @@
   function onState(s) {
     const prev = S;
     s.hand = sortHand(s.hand);
+    if (root.style.display !== 'none') B.fxShow(s, !!window.BangSpectator);
     const fx = s.fx || [];
     const top = fx.length ? fx[fx.length - 1].seq : 0;
     if (!prev || prev.kind !== 'game' || s.kind !== 'game' || ui.fxSeq < 0) { S = s; ui.fxSeq = top; clearFx(); ui.hidden.clear(); if (root.style.display !== 'none') render(); return; }

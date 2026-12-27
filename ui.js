@@ -347,3 +347,60 @@ B.pad.updateHint = function () {
   document.addEventListener('DOMContentLoaded', B.pad.updateHint);
   if (document.readyState !== 'loading') B.pad.updateHint();
 })();
+
+// ---------- „Ziehen!“, Boom und „dir wurde eine Karte genommen“ ----------
+(function () {
+  let last = -1, queue = [], busy = false;
+  const esc2 = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const info = (c) => { const t = B.types[c.t]; return t ? B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n')) : ''; };
+  function overlay(cls, html, ms) {
+    const o = document.createElement('div'); o.className = 'fxov ' + cls; o.innerHTML = html; document.body.appendChild(o);
+    let done = false; const end = () => { if (done) return; done = true; o.remove(); busy = false; next(); };
+    o.onclick = end; setTimeout(end, ms);
+    return o;
+  }
+  function showCheck(f) {
+    const two = f.cards.length > 1;
+    const o = overlay('fxcheck', `<div class="fxbox"><div class="fxtitle">Ziehen! ${esc2(f.who)} – ${esc2(f.reason)}</div><div class="fxcards"></div><div class="fxres">&nbsp;</div></div>`, 3900);
+    const row = o.querySelector('.fxcards');
+    for (const c of f.cards) {
+      const w = document.createElement('div'); w.className = 'fxcard';
+      const card = B.card(c); const s = card.querySelector('.sym'); if (s) s.remove();
+      w.appendChild(card);
+      const corner = document.createElement('div'); corner.className = 'fxcorner';
+      corner.innerHTML = `<div class="fxsym">${c.s ? `<img src="assets/grafik/${B.SYMBOL[c.s][0]}.png" alt="">` : '<b>–</b>'}</div><div class="fxflap">?</div>`;
+      w.appendChild(corner); row.appendChild(w);
+    }
+    setTimeout(() => o.classList.add('open'), 2300);
+    setTimeout(() => {
+      const names = f.cards.map(c => (c.s ? B.SYMBOL[c.s][1] : 'kein Symbol')).join(' / ');
+      o.querySelector('.fxres').textContent = names + (two || f.ok == null ? '' : f.reason === 'Dynamit' ? (f.ok ? ' – keine Explosion' : ' – explodiert!') : f.ok ? ' – Glück gehabt!' : ' – leider nicht');
+      if (f.ok != null) o.classList.add(f.ok ? 'good' : 'bad');
+    }, 2700);
+  }
+  function showBoom(f) {
+    overlay('fxboom', `<div class="fxburst"></div><div class="fxword">BOOM!</div><div class="fxwho">${esc2(f.who)} – 3 Leben weg</div>`, 2200);
+  }
+  function showLoss(p) {
+    busy = false;
+    const one = (c, label) => `<div class="fxitem"><div class="small">${label}</div><div class="fxslot" data-c='${JSON.stringify(c)}'></div><b>${esc2(B.cname(c))}</b><div class="small">${info(c)}</div></div>`;
+    const title = p.steal ? `${esc2(p.who)} hat dir ${esc2(B.cname(p.card))} weggenommen` : `${esc2(p.who)} hat dich ${esc2(B.cname(p.card))} abwerfen lassen`;
+    const m = B.modal(`<h2>${title}</h2><div class="fxitems">${p.by ? one(p.by, 'Gespielt') : ''}${one(p.card, 'Verloren')}</div><button class="green" data-xclose>OK</button>`, { cls: 'xbox fxloss' });
+    m.box.querySelectorAll('.fxslot').forEach(s => s.appendChild(B.card(JSON.parse(s.dataset.c))));
+    m.box.querySelector('[data-xclose]').onclick = () => m.close();
+    next();
+  }
+  function next() {
+    if (busy || !queue.length) return;
+    busy = true; const f = queue.shift();
+    if (f.kind === 'check') showCheck(f); else if (f.kind === 'boom') showBoom(f); else showLoss(f.priv);
+  }
+  B.fxShow = function (s, spectator) {
+    if (!s || s.kind !== 'game') { last = -1; queue = []; return; }
+    const fx = s.fx || [], top = fx.length ? fx[fx.length - 1].seq : 0;
+    const from = last; last = top;
+    if (from < 0 || top < from || document.hidden || s.skipping) return;
+    for (const f of fx) if (f.seq > from && (f.kind === 'check' || f.kind === 'boom' || (f.kind === 'loss' && !spectator && f.priv && f.priv.i === s.me))) queue.push(f);
+    next();
+  };
+})();

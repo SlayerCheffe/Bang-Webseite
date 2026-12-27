@@ -432,13 +432,14 @@ class Game extends EventEmitter {
     const req = pd.req;
     if (req.type === 'choose') {
       if (!Array.isArray(ans.pick)) return false;
+      if (req.back && ans.pick.length === 1 && ans.pick[0] === '__back') { this.pending = null; pd.resolve(ans); return true; }
       const ids = new Set(req.options.map(o => o.id));
       const uniq = new Set(ans.pick);
       if (uniq.size !== ans.pick.length || !ans.pick.every(x => ids.has(x))) return false;
       if (!req.counts.includes(ans.pick.length)) return false;
     } else if (req.type === 'turn') {
       if (ans.act !== 'end') {
-        const m = req.moves.find(m => m.act === ans.act && m.card === ans.card && m.ability === ans.ability);
+        const m = req.moves.find(m => m.act === ans.act && (m.act === 'ability' ? (ans.card == null || (m.cards || []).includes(ans.card)) : m.card === ans.card) && m.ability === ans.ability);
         if (!m) return false;
         if (m.targets && m.targets.length && !m.targets.includes(ans.target)) return false;
       }
@@ -501,6 +502,7 @@ class Game extends EventEmitter {
     const dyn = p.table.find(c => k(c) === 'DYNAMITE');
     if (dyn) {
       const c = await this.extract(p, 'Dynamit');
+      if (c.s === 'dynamit') { this.fx({ kind: 'boom', to: p.i, who: p.name }); await this.pause(1500); }
       if (c.s === 'dynamit') {
         this.takeFromTable(p, dyn.id); this.toDiscard(dyn);
         this.fx({ sound: 'dynamite_fuse_blow', kind: 'explode', to: p.i, text: `Das Dynamit explodiert bei ${p.name}!` });
@@ -574,6 +576,15 @@ class Game extends EventEmitter {
     this.fx({ sound: 'character_ability_on', text: `${p.name} übernimmt die Fähigkeit von ${CHARS[p.vera].name_de}.` });
   }
 
+  // Pause, damit die Anzeige (Ziehen!, Boom) zu sehen ist; in Simulationen (aiDelay 0) keine
+  pause(ms) { return (this.baseDelay > 0 && !this.skipping) ? new Promise(r => setTimeout(r, this.turbo ? 200 : ms)) : Promise.resolve(); }
+  async check(p, reason, cards, ok) {
+    this.fx({ sound: 'card_turn', kind: 'check', cards: cards.map(c => ({ id: c.id, t: c.t, s: c.s })), to: p.i, who: p.name, reason, ok });
+    await this.pause(2700);
+  }
+  lostCard(tgt, by, card, how, src) {
+    if (tgt !== by) this.fx({ kind: 'loss', to: tgt.i, priv: { i: tgt.i, who: by.name, steal: how === 'steal', card: { id: card.id, t: card.t, s: card.s }, by: src ? { id: src.id, t: src.t, s: src.s } : null } });
+  }
   async extract(p, reason) {
     if (this.scenario) {   // Übung: Ziehkontrollen laufen immer gleich ab
       let s = null;
@@ -581,7 +592,8 @@ class Game extends EventEmitter {
       else if (p.i === 0 && reason !== 'Gefängnis' && ++this.barrelNo % 2 === 1) s = 'glueck';
       const c = { id: 2900, t: KEY.BEER, s };
       const good = reason === 'Dynamit' ? s !== 'dynamit' : s === 'glueck';
-      this.fx({ sound: good ? 'good_luck' : 'bad_luck', kind: 'reveal', cards: [c], to: p.i, text: `${p.name} zieht für ${reason}: ${cname(c)} (Symbol: ${SYMBOL_NAMES[s] || 'keins'}).` });
+      await this.check(p, reason, [c], good);
+      this.fx({ sound: good ? 'good_luck' : 'bad_luck', to: p.i, text: `${p.name} zieht für ${reason}: ${cname(c)} (Symbol: ${SYMBOL_NAMES[s] || 'keins'}).` });
       return c;
     }
     let card;
@@ -589,7 +601,8 @@ class Game extends EventEmitter {
       const a = this.drawCard(), b = this.drawCard();
       const both = [a, b].filter(Boolean);
       if (both.length === 2) {
-        this.fx({ sound: 'card_turn', kind: 'reveal', cards: both, to: p.i, text: `${p.name} deckt zwei Karten auf (${reason}).` });
+        this.fx({ text: `${p.name} deckt zwei Karten auf (${reason}).` });
+        await this.check(p, reason, both, null);
         const pick = await this.choose(p, `${reason}: Welche Karte soll gelten?`, both.map(c => this.cardOpt(c, { label: `${cname(c)} – Symbol: ${SYMBOL_NAMES[c.s] || 'keins'}` })), [1], { purpose: 'extract' });
         card = both.find(c => 'c' + c.id === pick[0]);
       } else card = both[0];
@@ -600,7 +613,8 @@ class Game extends EventEmitter {
     }
     if (!card) card = { id: -1, t: 1, s: null };
     const ok = (reason === 'Dynamit') ? card.s !== 'dynamit' : card.s === 'glueck';
-    this.fx({ sound: ok ? 'good_luck' : 'bad_luck', kind: 'reveal', cards: [card], to: p.i,
+    if (!this.ability(p, 'LUCKY_DUKE')) await this.check(p, reason, [card], ok);
+    this.fx({ sound: ok ? 'good_luck' : 'bad_luck', to: p.i,
       text: `${p.name} zieht für ${reason}: ${cname(card)} (Symbol: ${SYMBOL_NAMES[card.s] || 'keins'}).` });
     return card;
   }
@@ -664,7 +678,7 @@ class Game extends EventEmitter {
         if (pick[0] !== 'deck') {
           const q = this.players[+pick[0].slice(1)];
           const c = q.hand.splice(this.rnd(q.hand.length), 1)[0];
-          p.hand.push(c); first = true; this.hostile(p, q);
+          p.hand.push(c); first = true; this.hostile(p, q); this.lostCard(q, p, c, 'steal', null);
           this.fx({ sound: 'card_raise', from: q.i, to: p.i, text: `${p.name} nimmt eine Karte aus der Hand von ${q.name}.` });
         }
       }
@@ -679,7 +693,8 @@ class Game extends EventEmitter {
     if (second) {
       p.hand.push(second);
       if (ab('BLACK_JACK')) {
-        this.fx({ sound: 'card_turn', kind: 'reveal', cards: [second], to: p.i, text: `${p.name} zeigt seine zweite Karte: ${cname(second)} (Symbol: ${SYMBOL_NAMES[second.s] || 'keins'}).` });
+        await this.check(p, 'Black Jack', [second], second.s === 'glueck' || second.s === 'tipi');
+        this.fx({ text: `${p.name} zeigt seine zweite Karte: ${cname(second)} (Symbol: ${SYMBOL_NAMES[second.s] || 'keins'}).` });
         if (second.s === 'glueck' || second.s === 'tipi') { this.draw(p, 1); this.fx({ sound: 'good_luck', to: p.i, text: `${p.name} darf noch eine Karte ziehen.` }); }
       }
     }
@@ -742,10 +757,10 @@ class Game extends EventEmitter {
       }
     }
     if (this.ability(p, 'CHUCK_WENGAM') && p.life > 1) moves.push({ act: 'ability', ability: 'CHUCK_WENGAM', targets: [] });
-    if (this.ability(p, 'DOC_HOLYDAY') && p.hand.length >= 2 && inRange.length) moves.push({ act: 'ability', ability: 'DOC_HOLYDAY', targets: inRange });
-    if (this.ability(p, 'JOSE_DELGADO') && (p.flags.jose || 0) < 2 && p.hand.some(c => TYPES[c.t].farbe === 'blau')) moves.push({ act: 'ability', ability: 'JOSE_DELGADO', targets: [] });
-    if (this.ability(p, 'SID_KETCHUM') && p.hand.length >= 2 && hurt(p)) moves.push({ act: 'ability', ability: 'SID_KETCHUM', targets: [] });
-    if (this.ability(p, 'UNCLE_WILL') && !p.flags.uncle && p.hand.length) moves.push({ act: 'ability', ability: 'UNCLE_WILL', targets: [] });
+    if (this.ability(p, 'DOC_HOLYDAY') && p.hand.length >= 2 && inRange.length) moves.push({ act: 'ability', ability: 'DOC_HOLYDAY', targets: inRange, cards: p.hand.map(c => c.id) });
+    if (this.ability(p, 'JOSE_DELGADO') && (p.flags.jose || 0) < 2 && p.hand.some(c => TYPES[c.t].farbe === 'blau')) moves.push({ act: 'ability', ability: 'JOSE_DELGADO', targets: [], cards: p.hand.filter(c => TYPES[c.t].farbe === 'blau').map(c => c.id) });
+    if (this.ability(p, 'SID_KETCHUM') && p.hand.length >= 2 && hurt(p)) moves.push({ act: 'ability', ability: 'SID_KETCHUM', targets: [], cards: p.hand.map(c => c.id) });
+    if (this.ability(p, 'UNCLE_WILL') && !p.flags.uncle && p.hand.length) moves.push({ act: 'ability', ability: 'UNCLE_WILL', targets: [], cards: p.hand.map(c => c.id) });
     return moves;
   }
 
@@ -759,16 +774,40 @@ class Game extends EventEmitter {
     return { id: old.id, t: old.t, s: old.s, change };
   }
 
+  // Auswahl nach dem Aktivieren: mit „Zurück“, solange noch nichts abgelegt oder aufgedeckt ist
+  async chooseBack(p, title, options, counts, extra) {
+    const pick = await this.choose(p, title, options, counts, Object.assign({ back: true }, extra || {}));
+    return pick[0] === '__back' ? null : pick;
+  }
   async payExtra(p, exceptId, what) {
     const opts = p.hand.filter(c => c.id !== exceptId).map(c => this.cardOpt(c));
-    const pick = await this.choose(p, `${what}: Welche zusätzliche Karte wirfst du ab?`, opts, [1], { purpose: 'discard' });
-    this.toDiscard(this.takeFromHand(p, +pick[0].slice(1)));
+    const pick = await this.chooseBack(p, `${what}: Welche zusätzliche Karte wirfst du ab?`, opts, [1], { purpose: 'discard' });
+    return pick ? +pick[0].slice(1) : null;
+  }
+  takeOptions(p, tgt, c) {
+    const opts = [];
+    if (tgt !== p && tgt.hand.length) opts.push({ id: 'hand', label: `Zufällige Handkarte von ${tgt.name} (${tgt.hand.length})` });
+    for (const x of tgt.table) if (x.id !== c.id) opts.push(this.cardOpt(x, { label: `${cname(x)} (ausliegend bei ${tgt.name})` }));
+    return opts;
+  }
+  // Bei Panik, Cat Balou usw. die Zielkarte wählen, bevor die eigene Karte abgelegt ist
+  async preTake(p, tgt, c, key) {
+    if (!['PANIC', 'RAG_TIME', 'CONESTOGA', 'CAT_BALOU', 'CAN_CAN'].includes(key) || !tgt || this.immune(p, tgt, c)) return true;
+    const opts = this.takeOptions(p, tgt, c);
+    if (!opts.length) return true;
+    const steal = ['PANIC', 'RAG_TIME', 'CONESTOGA'].includes(key);
+    const pick = await this.chooseBack(p, `${cname(c)}: Welche Karte von ${tgt.name} willst du ${steal ? 'nehmen' : 'abwerfen lassen'}?`, opts, [1], { purpose: 'target_card', mode: steal ? 'steal' : 'discard', owner: tgt.i });
+    if (!pick) return false;
+    this._pre = { card: c.id, pick: pick[0] };
+    return true;
   }
 
   async doMove(p, ans) {
     const tgt = ans.target != null ? this.players[ans.target] : null;
-    if (ans.act === 'ability') return this.useAbility(p, ans.ability, tgt);
+    if (ans.act === 'ability') return this.useAbility(p, ans.ability, tgt, ans.card);
     if (ans.act === 'green') {
+      const g = p.table.find(x => x.id === ans.card);
+      if (g && !(await this.preTake(p, tgt, g, k(g)))) return;
       const c = this.takeFromTable(p, ans.card);
       this.toDiscard(c);
       this.played(p, c, tgt, { shoot: SHOOT_CARDS.includes(k(c)) });
@@ -781,7 +820,10 @@ class Game extends EventEmitter {
     }
     const c = p.hand.find(x => x.id === ans.card);
     const key = k(c); const color = TYPES[c.t].farbe;
-    if (EXTRA_DISCARD.includes(key)) await this.payExtra(p, c.id, cname(c));
+    let extraId = null;
+    if (EXTRA_DISCARD.includes(key)) { extraId = await this.payExtra(p, c.id, cname(c)); if (extraId == null) return; }
+    if (!(await this.preTake(p, tgt, c, key))) return;
+    if (extraId != null) this.toDiscard(this.takeFromHand(p, extraId));
     this.takeFromHand(p, c.id);
     this.played(p, c, tgt, { shoot: SHOOT_CARDS.includes(key) || key === 'MISSED' });
     if (color === 'blau' || color === 'gruen') {
@@ -807,33 +849,51 @@ class Game extends EventEmitter {
     await this.effect(p, c, tgt, false, key === 'MISSED' ? 'BANG' : null);
   }
 
-  async useAbility(p, name, tgt) {
+  async useAbility(p, name, tgt, cardId) {
+    const sel = cardId != null ? p.hand.find(c => c.id === cardId) : null;
+    const drop = (id) => this.toDiscard(this.takeFromHand(p, id));
     if (name === 'CHUCK_WENGAM') {
       p.life -= 1; this.stat(p.i).lost++; this.draw(p, 2);
       this.fx({ sound: 'life_minus', to: p.i, text: `${p.name} gibt 1 Lebenspunkt ab und zieht 2 Karten.` });
     } else if (name === 'SID_KETCHUM') {
-      await this.sidPay(p);
+      await this.sidPay(p, true, sel);
     } else if (name === 'JOSE_DELGADO') {
-      const opts = p.hand.filter(c => TYPES[c.t].farbe === 'blau').map(c => this.cardOpt(c));
-      const pick = await this.choose(p, 'José Delgado: Welche blaue Karte wirfst du ab?', opts, [1], { purpose: 'discard' });
-      this.toDiscard(this.takeFromHand(p, +pick[0].slice(1)));
+      let id = sel && TYPES[sel.t].farbe === 'blau' ? sel.id : null;
+      if (id == null) {
+        const pick = await this.chooseBack(p, 'José Delgado: Welche blaue Karte wirfst du ab?', p.hand.filter(c => TYPES[c.t].farbe === 'blau').map(c => this.cardOpt(c)), [1], { purpose: 'discard' });
+        if (!pick) return;
+        id = +pick[0].slice(1);
+      }
+      drop(id);
       p.flags.jose = (p.flags.jose || 0) + 1; this.draw(p, 2);
       this.fx({ sound: 'card_comes', to: p.i, text: `${p.name} wirft eine blaue Karte ab und zieht 2 Karten.` });
     } else if (name === 'DOC_HOLYDAY') {
-      const pick = await this.choose(p, 'Doc Holyday: Welche 2 Karten wirfst du ab?', p.hand.map(c => this.cardOpt(c)), [2], { purpose: 'discard' });
-      for (const id of pick) this.toDiscard(this.takeFromHand(p, +id.slice(1)));
+      const opts = p.hand.filter(c => !sel || c.id !== sel.id).map(c => this.cardOpt(c));
+      const pick = await this.chooseBack(p, sel ? `Doc Holyday: Welche Karte wirfst du zusammen mit ${cname(sel)} ab?` : 'Doc Holyday: Welche 2 Karten wirfst du ab?', opts, [sel ? 1 : 2], { purpose: 'discard' });
+      if (!pick) return;
+      if (sel) drop(sel.id);
+      for (const id of pick) drop(+id.slice(1));
       this.fx({ sound: 'shot_colt45', kind: 'attack', from: p.i, to: tgt.i, text: `${p.name} wirft 2 Karten ab und schießt auf ${tgt.name}.` });
       await this.attack(p, tgt, null, false);
     } else if (name === 'UNCLE_WILL') {
-      const pick = await this.choose(p, 'Uncle Will: Welche Karte spielst du als General Store?', p.hand.map(c => this.cardOpt(c)), [1], { purpose: 'discard' });
-      this.toDiscard(this.takeFromHand(p, +pick[0].slice(1)));
+      let id = sel ? sel.id : null;
+      if (id == null) {
+        const pick = await this.chooseBack(p, 'Uncle Will: Welche Karte spielst du als General Store?', p.hand.map(c => this.cardOpt(c)), [1], { purpose: 'discard' });
+        if (!pick) return;
+        id = +pick[0].slice(1);
+      }
+      drop(id);
       p.flags.uncle = true;
       await this.generalStore(p);
     }
   }
 
-  async sidPay(p) {
-    const pick = await this.choose(p, 'Sid Ketchum: Welche 2 Karten wirfst du für 1 Lebenspunkt ab?', p.hand.map(c => this.cardOpt(c)), [2], { purpose: 'discard' });
+  async sidPay(p, canBack, sel) {
+    const opts = p.hand.filter(c => !sel || c.id !== sel.id).map(c => this.cardOpt(c));
+    const title = sel ? `Sid Ketchum: Welche Karte wirfst du zusammen mit ${cname(sel)} für 1 Lebenspunkt ab?` : 'Sid Ketchum: Welche 2 Karten wirfst du für 1 Lebenspunkt ab?';
+    const pick = await this.choose(p, title, opts, [sel ? 1 : 2], { purpose: 'discard', back: !!canBack });
+    if (pick[0] === '__back') return;
+    if (sel) this.toDiscard(this.takeFromHand(p, sel.id));
     for (const id of pick) this.toDiscard(this.takeFromHand(p, +id.slice(1)));
     p.life = Math.min(p.maxLife, p.life + 1);
     this.fx({ sound: 'life_plus', to: p.i, text: `${p.name} wirft 2 Karten ab und erhält 1 Lebenspunkt.` });
@@ -894,16 +954,16 @@ class Game extends EventEmitter {
     // ausgespielte Karte (Panik!, Cat Balou …) zeigen: für Verlauf und Animation in der Tischmitte
     if (!silentIntro) this.fx({ sound: 'card_switch', kind: 'attack', card: c, from: p.i, to: tgt.i, text: `${p.name} spielt ${cname(c)} auf ${tgt === p ? 'sich selbst' : tgt.name}.` });
     if (this.immune(p, tgt, c)) { this.fx({ sound: 'fufu', text: `${cname(c)} hat keine Wirkung auf ${tgt.name} (Tipi).` }); return; }
-    const opts = [];
-    if (tgt !== p && tgt.hand.length) opts.push({ id: 'hand', label: `Zufällige Handkarte von ${tgt.name} (${tgt.hand.length})` });
-    for (const x of tgt.table) opts.push(this.cardOpt(x, { label: `${cname(x)} (ausliegend bei ${tgt.name})` }));
+    const opts = this.takeOptions(p, tgt, c);
+    const pre = this._pre && this._pre.card === c.id ? this._pre.pick : null; this._pre = null;
     if (!opts.length) return;
     if (tgt !== p) this.hostile(p, tgt);
     const verb = mode === 'steal' ? 'nehmen' : 'abwerfen lassen';
-    const pick = await this.choose(p, `${cname(c)}: Welche Karte von ${tgt.name} willst du ${verb}?`, opts, [1], { purpose: 'target_card', mode, owner: tgt.i });
+    const pick = pre && opts.some(o => o.id === pre) ? [pre] : await this.choose(p, `${cname(c)}: Welche Karte von ${tgt.name} willst du ${verb}?`, opts, [1], { purpose: 'target_card', mode, owner: tgt.i });
     let card;
     if (pick[0] === 'hand') card = this.owned(tgt.hand.splice(this.rnd(tgt.hand.length), 1)[0], tgt);
     else card = this.takeFromTable(tgt, +pick[0].slice(1));
+    this.lostCard(tgt, p, card, mode, c);
     if (mode === 'steal') {
       p.hand.push(card);
       this.fx({ sound: 'card_raise', kind: 'card', card: pick[0] === 'hand' ? null : card, from: tgt.i, to: p.i, text: `${p.name} nimmt ${tgt === p ? 'seine Karte' : pick[0] === 'hand' ? 'eine Handkarte' : cname(card)} ${tgt === p ? '' : 'von ' + tgt.name} (${cname(c)}).` });
@@ -1038,6 +1098,7 @@ class Game extends EventEmitter {
     if (this.ability(p, 'EL_GRINGO') && src && src !== p && src.alive && src.hand.length) {
       const c = src.hand.splice(this.rnd(src.hand.length), 1)[0];
       p.hand.push(c);
+      this.lostCard(src, p, c, 'steal', null);
       this.fx({ sound: 'card_raise', from: src.i, to: p.i, text: `El Gringo nimmt eine Karte aus der Hand von ${src.name}.` });
     }
   }
@@ -1134,7 +1195,7 @@ class Game extends EventEmitter {
     return {
       kind: 'game', practiceTurn: this.scenario ? this.myTurns : undefined, players: this.players.map(p => this.publicPlayer(p)), turn: this.turnIdx, deck: this.deck.length,
       discard: this.discard.length ? (({ id, t, s }) => ({ id, t, s }))(this.discard[this.discard.length - 1]) : null,
-      log: this.log.slice(-14), fx: this.fxList.slice(-12), pending: this.pendingInfo(), over: this.over,
+      log: this.log.slice(-14), fx: this.fxList.slice(-12).map(f => (f.priv ? Object.assign({}, f, { priv: null }) : f)), pending: this.pendingInfo(), over: this.over,
       easy: this.easy, dodgeCity: this.dodgeCity, round: this.round,
       paused: this.paused, turbo: this.turbo, skipping: this.skipping, canSkip: this.canSkip(), turnNo: this.rec.turnNo,
       plays: this.rec.plays.slice(-60), review: this.over ? this.review() : null,
@@ -1145,6 +1206,7 @@ class Game extends EventEmitter {
     const p = this.players[pi];
     const v = this.tvView();
     v.me = pi;
+    v.fx = this.fxList.slice(-12).map(f => (f.priv && f.priv.i !== pi ? Object.assign({}, f, { priv: null }) : f));
     v.myRole = p.role;
     v.hand = p.hand.map(c => ({ id: c.id, t: c.t, s: c.s }));
     v.dist = {}; v.inRange = {};

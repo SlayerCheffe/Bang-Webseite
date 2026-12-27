@@ -466,3 +466,36 @@ body.pcmode #cornerBody:not(.min) { background: #172619f5; border: 2px solid #ff
 .xend { font-size: 22px; text-align: center; margin: 8px 0; }
 .xcopy { width: 100%; height: 130px; margin-bottom: 8px; }
 #bigcard.pinned { z-index: 250; }
+
+/* Ziehen!, Boom, verlorene Karte */
+.fxov { position: fixed; inset: 0; z-index: 240; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #000b; color: #fff; text-align: center; cursor: pointer; --fw: min(34vw, 36vh); }
+.fxbox { max-width: 96vw; }
+.fxtitle { font-size: clamp(18px, 4vmin, 40px); font-weight: bold; margin-bottom: 1.5vh; }
+.fxcards { display: flex; gap: 3vw; justify-content: center; }
+.fxcard { position: relative; width: var(--fw); animation: fxin .7s ease-out both; }
+.fxcard .card { width: 100% !important; margin: 0 !important; --cw: var(--fw); }
+.fxcard .card img { width: 100%; }
+.fxcorner { position: absolute; left: -6%; top: -4%; width: 40%; aspect-ratio: 1; perspective: 500px; }
+.fxsym, .fxflap { position: absolute; inset: 0; border-radius: 18%; display: flex; align-items: center; justify-content: center; border: 3px solid #e8c25a; }
+.fxsym { background: #fff; color: #333; font-size: calc(var(--fw) * .2); }
+.fxsym img { width: 80% !important; height: 80%; object-fit: contain; }
+.fxflap { background: linear-gradient(135deg, #7a4a1e, #4a2a10); font-size: calc(var(--fw) * .22); font-weight: bold; transform-origin: left top; animation: fxpulse .45s ease-in-out .8s 3 alternate; transition: transform .5s ease-in, opacity .5s; }
+.fxov.open .fxflap { transform: rotate3d(-1, 1, 0, 150deg); opacity: 0; }
+.fxov.open .fxsym { animation: fxpop .4s ease-out .25s both; }
+.fxres { font-size: clamp(20px, 5vmin, 48px); font-weight: bold; margin-top: 2vh; }
+.fxov.good .fxres { color: #8be28b; } .fxov.bad .fxres { color: #ff8a70; }
+.fxboom { animation: fxshake .5s linear 3; }
+.fxburst { position: absolute; width: 90vmin; height: 90vmin; border-radius: 50%; background: radial-gradient(circle, #fff 0, #ffe34a 18%, #ff8a00 38%, #d21f00 55%, transparent 70%); animation: fxburst .7s ease-out both; }
+.fxword { position: relative; font-size: 24vmin; font-weight: 900; color: #fff; text-shadow: 0 0 2vmin #000, .6vmin .6vmin 0 #b01800; animation: fxpop .5s ease-out both; }
+.fxwho { position: relative; font-size: 5vmin; font-weight: bold; text-shadow: 0 0 1vmin #000; }
+.fxitems { display: flex; gap: 16px; justify-content: center; margin: 8px 0 12px; }
+.fxitem { flex: 1; max-width: 220px; }
+.fxslot .card { width: 90px !important; margin: 4px auto !important; --cw: 90px; }
+.fxslot .card img { width: 100%; }
+.modal .fxloss { text-align: center; }
+@keyframes fxin { from { transform: translateY(-60vh) rotate(-25deg) scale(.4); } to { transform: none; } }
+@keyframes fxpulse { from { transform: scale(1); box-shadow: 0 0 0 0 #ffd86a00; } to { transform: scale(1.18); box-shadow: 0 0 30px 10px #ffd86a; } }
+@keyframes fxpop { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } to { transform: scale(1); } }
+@keyframes fxburst { from { transform: scale(.05); } 60% { transform: scale(1.25); } to { transform: scale(1); opacity: .9; } }
+@keyframes fxshake { 0%, 100% { translate: 0 0; } 25% { translate: -2vmin 1vmin; } 75% { translate: 2vmin -1vmin; } }
+@media (max-height: 520px) { .fxloss h2 { font-size: 17px; margin: 0 0 4px; } .fxitems { margin: 2px 0 6px; } .fxitem { max-width: 300px; } .fxloss .fxslot .card { width: 52px !important; --cw: 52px; } .fxloss .small { font-size: 12px; } }

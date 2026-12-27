@@ -1,6 +1,17 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "historie": [
+    {
+      "version": "1.8",
+      "datum": "27.12.2026",
+      "aenderungen": [
+        "„Ziehen!“ groß in Szene gesetzt (Dynamit, Gefängnis, Fass, Jourdonnais, Lucky Duke, Black Jack): Karte wird gezogen, das Symbol ist kurz verdeckt, die Ecke pulsiert und klappt um",
+        "Explodiert das Dynamit, gibt es ein großes „BOOM!“",
+        "Uncle Will, Doc Holyday, José Delgado und Sid Ketchum: beim Antippen einer Handkarte zusätzlich „Fähigkeit nutzen“; der Knopf „Fähigkeit“ bleibt",
+        "„Zurück“ bei Auswahlen nach dem Aktivieren einer Karte oder Fähigkeit, solange nichts abgelegt oder aufgedeckt ist",
+        "Wird dir eine Karte genommen oder musst du eine abwerfen, zeigt ein Fenster wer, mit welcher Karte, was du verloren hast und was beide Karten machen"
+      ]
+    },
     {
       "version": "1.7",
       "datum": "26.12.2026",
