@@ -136,6 +136,7 @@ class Game extends EventEmitter {
     this.hostility = {};
     this.rec = { turnNo: 0, plays: [], elim: [], stats: {}, events: [] };   // Protokoll für „Letzte Züge“, Auswertung, Turnier
     this.paused = false; this.turbo = false; this.skipping = false;
+    this.readers = new Map();   // wer gerade etwas liest: Gerät -> { i: Spieler oder null, until }
     this.scenario = opts.scenario || null;
     if (opts.restore) { this.applySnapshot(opts.restore); return; }
     const sc = this.scenario;
@@ -368,7 +369,7 @@ class Game extends EventEmitter {
     const run = () => {
       this._aiTimer = null;
       if (!this.pending || this.pending.id !== id) return;
-      if (this.paused) return;   // setPaused(false) plant den Zug neu
+      if (this.paused || this.readers.size) return;   // wird neu geplant, sobald Pause bzw. Lesen endet
       let ans;
       try { ans = AI.decide(this, p, req); } catch (e) { console.error('KI-Fehler', e); ans = null; }
       if (!this.answer(p.i, id, ans)) this.answer(p.i, id, this.fallback(req));
@@ -378,6 +379,25 @@ class Game extends EventEmitter {
     else { this._aiTimer = null; setImmediate(run); }
   }
   replan() { const pd = this.pending; if (pd && this.players[pd.p].ai) this.scheduleAI(this.players[pd.p], pd.id, pd.req); }
+  // Liest jemand (Karteninfo, Meldung, Fenster), steht das Spiel. Das Gerät meldet sich alle 2 s, sonst verfällt die Meldung.
+  setReading(cid, pi, on) {
+    const before = this.readers.size;
+    if (on) this.readers.set(String(cid), { i: Number.isInteger(pi) && this.players[pi] ? pi : null, until: Date.now() + 6000 });
+    else this.readers.delete(String(cid));
+    if (this.readers.size && !this._readTimer) this._readTimer = setInterval(() => this.expireReaders(), 1000);
+    if (this.readers.size !== before) this.readersChanged();
+  }
+  expireReaders() {
+    const now = Date.now(), before = this.readers.size;
+    for (const [c, r] of this.readers) if (r.until < now) this.readers.delete(c);
+    if (this.readers.size !== before) this.readersChanged();
+  }
+  readersChanged() {
+    if (!this.readers.size) { clearInterval(this._readTimer); this._readTimer = null; this.replan(); }
+    this.changed();
+  }
+  heldFor(pi) { for (const r of this.readers.values()) if (r.i !== pi) return true; return false; }   // wer selbst liest, darf weiter handeln
+  readingInfo() { return [...this.readers.values()].map(r => r.i); }
   setPaused(v) { v = !!v; if (this.paused === v) return; this.paused = v; if (!v) this.replan(); this.changed(); }
   setTurbo(v) { v = !!v; if (this.turbo === v) return; this.turbo = v; this.replan(); this.changed(); }
   // „Rest überspringen“: nur wenn kein Mensch mehr mitspielt
@@ -429,6 +449,7 @@ class Game extends EventEmitter {
     const pd = this.pending;
     if (!pd || pd.id !== id || pd.p !== pi || !ans) return false;
     if (this.paused && !this.players[pi].ai) return false;
+    if (!this.players[pi].ai && this.heldFor(pi)) return false;
     const req = pd.req;
     if (req.type === 'choose') {
       if (!Array.isArray(ans.pick)) return false;
@@ -577,7 +598,11 @@ class Game extends EventEmitter {
   }
 
   // Pause, damit die Anzeige (Ziehen!, Boom) zu sehen ist; in Simulationen (aiDelay 0) keine
-  pause(ms) { return (this.baseDelay > 0 && !this.skipping) ? new Promise(r => setTimeout(r, this.turbo ? 200 : ms)) : Promise.resolve(); }
+  async pause(ms) {
+    if (this.baseDelay <= 0 || this.skipping) return;
+    await new Promise(r => setTimeout(r, this.turbo ? 200 : ms));
+    while (this.readers.size && !this.skipping) await new Promise(r => setTimeout(r, 200));
+  }
   async check(p, reason, cards, ok) {
     this.fx({ sound: 'card_turn', kind: 'check', cards: cards.map(c => ({ id: c.id, t: c.t, s: c.s })), to: p.i, who: p.name, reason, ok });
     await this.pause(2700);
@@ -803,6 +828,10 @@ class Game extends EventEmitter {
   }
 
   async doMove(p, ans) {
+    try { return await this.doMoveNow(p, ans); }
+    finally { if (ans.card != null && ans.target != null) this.fx({ kind: 'done', card: { id: ans.card } }); }
+  }
+  async doMoveNow(p, ans) {
     const tgt = ans.target != null ? this.players[ans.target] : null;
     if (ans.act === 'ability') return this.useAbility(p, ans.ability, tgt, ans.card);
     if (ans.act === 'green') {
@@ -1197,7 +1226,7 @@ class Game extends EventEmitter {
       discard: this.discard.length ? (({ id, t, s }) => ({ id, t, s }))(this.discard[this.discard.length - 1]) : null,
       log: this.log.slice(-14), fx: this.fxList.slice(-12).map(f => (f.priv ? Object.assign({}, f, { priv: null }) : f)), pending: this.pendingInfo(), over: this.over,
       easy: this.easy, dodgeCity: this.dodgeCity, round: this.round,
-      paused: this.paused, turbo: this.turbo, skipping: this.skipping, canSkip: this.canSkip(), turnNo: this.rec.turnNo,
+      paused: this.paused, reading: this.readingInfo(), turbo: this.turbo, skipping: this.skipping, canSkip: this.canSkip(), turnNo: this.rec.turnNo,
       plays: this.rec.plays.slice(-60), review: this.over ? this.review() : null,
       ack: this.ack ? { id: this.ack.id, cards: this.ack.info.cards, text: this.ack.info.text, who: this.ack.info.who, left: this.ack.need.size } : null,
     };

@@ -69,6 +69,7 @@
       case '/api/ack': game.ackFrom(KEY, body.id); return ok();
       case '/api/pause': game.setPaused(body.on); return ok();
       case '/api/turbo': game.setTurbo(body.on); return ok();
+      case '/api/reading': if (game) game.setReading(body.cid, body.me, body.on); return ok();
       case '/api/skip': return game.fastForward() ? ok() : fail('Überspringen geht erst, wenn du ausgeschieden bist.');
       case '/api/setup':
         if (body.bubbles != null) { settings.bubbles = !!body.bubbles; save(); }

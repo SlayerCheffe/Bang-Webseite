@@ -691,7 +691,7 @@
     layoutStage(tFly());
     // alle Karten in der Mitte gehen gemeinsam weg (z. B. BANG! und die Antwort FEHLSCHUSS!)
     const wait = tFly() + tHold();
-    for (const x of stage) { clearTimeout(x.timer); if (!x.sweep) x.timer = setTimeout(() => stageOut(x), wait); }
+    for (const x of stage) { if (x.open) continue; clearTimeout(x.timer); if (!x.sweep) x.timer = setTimeout(() => stageOut(x), wait); }
     return it;
   }
   function layoutStage(dur) {
@@ -766,6 +766,22 @@
     layoutStage(tFly());
   }
 
+  // Angriff: Karte fliegt zum Ziel, bleibt dort liegen, bis sie abgerechnet ist, und geht dann von dort weg
+  function toTarget(sh, src, who, fromSeat) {
+    const it = stageAdd(sh.card, src, who, sh.to, fromSeat, true);
+    const r = seatRect(sh.atk), p = ctr(r);
+    it.open = true; it.visiting = true; it.visitAt = sh.atk; it.arrive = Date.now() + tFly();
+    moveTo(it.el, TR(p.x, p.y - r.height * 0.05, 0.5), tFly());
+    layoutStage(tFly());
+    it.timer = setTimeout(() => stageOut(it), 90000);   // Sicherheitsnetz, falls die Abrechnung nie ankommt
+  }
+  function finishAttack(id) {
+    for (const x of stage) if (x.open && x.id === id) {
+      x.open = false; x.sweep = false; clearTimeout(x.timer);
+      x.timer = setTimeout(() => stageOut(x), Math.max(0, x.arrive - Date.now()) + tHold());
+    }
+  }
+
   // „Beschleunigen“: solange gedrückt. Der Knopf wird dabei neu gezeichnet, darum hängen die Ereignisse am Fenster.
   let turboOn = false;
   const turbo = (on) => { if (turboOn === on) return; turboOn = on; B.post('/api/turbo', { on }).catch(() => {}); };
@@ -799,12 +815,14 @@
     const shows = [], received = new Set();
     const hideIfShown = (id) => { if (whereIs(id) !== 'gone') ui.hidden.add(id); };
     for (const f of evs) {
+      if (f.kind === 'done') continue;
       if (f.card && f.from != null && (f.kind === 'attack' || f.kind === 'card' || f.kind === 'missed')) {
         // landet die Karte auf der Hand eines Gegners (z. B. Panik!), fliegt sie danach zu ihm, sonst dorthin, wo sie jetzt liegt (Tisch, Ablage)
         const w = whereIs(f.card.id);
         // Antwort (Fehlschuss, Ablegen bei Indianer/Duell, Folge von Panik/Cat Balou) bleibt bei der ausgespielten Karte, sonst neue Gruppe
         const resp = f.kind === 'missed' || / legt .* ab\.$/.test(f.text || '') || / nimmt /.test(f.text || '') || / muss .* abwerfen/.test(f.text || '');
-        shows.push({ card: f.card, from: f.from, resp, sweep: !!f.sweep, to: w === 'gone' && f.to != null && f.to !== f.from ? f.to : null }); hideIfShown(f.card.id);
+        const atk = !resp && !f.sweep && f.kind !== 'missed' && f.to != null && f.to !== f.from;   // gegen jemanden gespielt: erst zu ihm
+        shows.push({ card: f.card, from: f.from, atk: atk ? f.to : null, resp, sweep: !!f.sweep, to: w === 'gone' && f.to != null && f.to !== f.from ? f.to : null }); hideIfShown(f.card.id);
       } else if (f.card && f.from == null && f.to != null && f.kind === 'card') { shows.push({ card: f.card, from: null, to: f.to, pick: true }); hideIfShown(f.card.id); }
       else if (f.kind === 'reveal' && f.cards) { f.cards.forEach((c, k) => { shows.push({ card: c, reveal: true, resp: k > 0 || !/General Store/.test(f.text || ''), to: null }); hideIfShown(c.id); }); }
       else if (!f.card && f.from != null && f.to != null && f.from !== f.to && f.kind === 'card') shows.push({ back: true, from: f.from, to: f.to });
@@ -829,13 +847,15 @@
         if (it) { it.to = whereIs(sh.card.id) === 'gone' ? sh.to : null; stageOut(it); } else { unhide(sh.card.id); flyCard(sh.card, stageRect(), seatRect(sh.to), 0, false, fcw); }
         continue;
       }
-      if (!sh.resp) for (const it of stage.slice()) stageOut(it);     // neue Aktion: vorige Karten gehen weg
+      if (!sh.resp) for (const it of stage.slice()) if (!it.open) stageOut(it);     // neue Aktion: vorige Karten gehen weg
       const known = sh.reveal ? snap.deck : snap.cards[sh.card.id];
       const src = known || snap.seats[sh.from] || seatRect(sh.from);
       const who = sh.reveal ? 'Aufgedeckt' : (S.players[sh.from] ? S.players[sh.from].name : '');
       if (sh.resp && vd(sh.from)) { const sc = sh; setTimeout(() => { if (S) stageAdd(sc.card, src, who, sc.to, !known); }, vd(sh.from)); continue; }
+      if (sh.atk != null && seatRect(sh.atk)) { toTarget(sh, src, who, !known); continue; }
       stageAdd(sh.card, src, who, sh.to, !known, sh.sweep);
     }
+    for (const f of evs) if (f.kind === 'done' && f.card) finishAttack(f.card.id);
     // Ziehen: Karten fliegen vom Ziehstapel zur Hand
     const deckR = rect(root.querySelector('#pDeck .card')) || snap.deck;
     if (S.bubbles) window.BangX.speak(evs, S.players, (i) => (!SPEC && i === S.me ? null : seatRect(i)));

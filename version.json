@@ -1,6 +1,14 @@
 {
-  "version": "1.8",
+  "version": "1.9",
   "historie": [
+    {
+      "version": "1.9",
+      "datum": "28.12.2026",
+      "aenderungen": [
+        "Solange jemand liest (Karteninfo, Abwurf-Meldung, „Letzte Züge“, Menü, angetippte Handkarte), steht das Spiel – bei mehreren Spielern für alle, mit Hinweis „… liest“",
+        "Gegen jemanden gespielte Karte (BANG! usw.) fliegt zuerst zu ihm, bleibt dort, bis sie abgerechnet ist, und geht dann von dort weg"
+      ]
+    },
     {
       "version": "1.8",
       "datum": "27.12.2026",

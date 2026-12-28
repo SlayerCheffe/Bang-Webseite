@@ -396,11 +396,39 @@ B.pad.updateHint = function () {
     if (f.kind === 'check') showCheck(f); else if (f.kind === 'boom') showBoom(f); else showLoss(f.priv);
   }
   B.fxShow = function (s, spectator) {
+    B.readState(s, spectator);
     if (!s || s.kind !== 'game') { last = -1; queue = []; return; }
     const fx = s.fx || [], top = fx.length ? fx[fx.length - 1].seq : 0;
     const from = last; last = top;
     if (from < 0 || top < from || document.hidden || s.skipping) return;
     for (const f of fx) if (f.seq > from && (f.kind === 'check' || f.kind === 'boom' || (f.kind === 'loss' && !spectator && f.priv && f.priv.i === s.me))) queue.push(f);
     next();
+  };
+})();
+
+// ---------- Wer liest, hält das Spiel an ----------
+(function () {
+  const cid = 'r' + Math.random().toString(36).slice(2, 10);
+  const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  const SEL = '.modal, #bigcard.pinned, .sheet, .selbar, #detailCard' + (hover ? ', #bigcard.show' : '');
+  let sent = false, at = 0, inGame = false, me = null;
+  const visible = (e) => e.getClientRects().length > 0;
+  function tick() {
+    const on = inGame && !document.hidden && Array.from(document.querySelectorAll(SEL)).some(visible);
+    if (on !== sent || (on && Date.now() - at > 2000)) {
+      sent = on; at = Date.now();
+      Promise.resolve(B.post('/api/reading', { cid, me, on })).catch(() => {});
+    }
+  }
+  setInterval(tick, 200);
+  B.readState = function (s, spectator) {
+    inGame = !!s && s.kind === 'game' && !s.over;
+    me = !spectator && s && s.me != null ? s.me : null;
+    const others = inGame ? (s.reading || []).filter((i) => me == null || i !== me) : [];
+    let bar = document.getElementById('readBar');
+    if (!others.length || sent) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'readBar'; document.body.appendChild(bar); }
+    const names = others.map((i) => (i != null && s.players[i] ? s.players[i].name : null)).filter(Boolean);
+    bar.textContent = '⏸ ' + (names.length ? names.join(', ') + ' liest' : 'Jemand liest') + ' – kurz warten';
   };
 })();
