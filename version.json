@@ -6,7 +6,12 @@
       "datum": "28.12.2026",
       "aenderungen": [
         "Solange jemand liest (Karteninfo, Abwurf-Meldung, „Letzte Züge“, Menü, angetippte Handkarte), steht das Spiel – bei mehreren Spielern für alle, mit Hinweis „… liest“",
-        "Gegen jemanden gespielte Karte (BANG! usw.) fliegt zuerst zu ihm, bleibt dort, bis sie abgerechnet ist, und geht dann von dort weg"
+        "Gegen jemanden gespielte Karte (BANG! usw.) fliegt zuerst zu ihm, bleibt dort, bis sie abgerechnet ist, und geht dann von dort weg",
+        "Bei jedem Gegner steht zusätzlich „zu dir“ (dein Abstand aus seiner Sicht), mit ⚠, wenn er dich treffen kann",
+        "Bei deiner Figur steht deine „Reichweite“",
+        "Spiel zu viert: neu angeordnet, ausgelegte Karten liegen über den Handkarten und nicht mehr auf dem Ablagestapel",
+        "Die rechte Handkarte liegt nicht mehr hinter deiner Figur",
+        "Übungsspiele: der Übungstext verdeckt den oberen Spieler nicht mehr"
       ]
     },
     {

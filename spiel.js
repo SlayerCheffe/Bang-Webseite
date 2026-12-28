@@ -1238,8 +1238,8 @@ class Game extends EventEmitter {
     v.fx = this.fxList.slice(-12).map(f => (f.priv && f.priv.i !== pi ? Object.assign({}, f, { priv: null }) : f));
     v.myRole = p.role;
     v.hand = p.hand.map(c => ({ id: c.id, t: c.t, s: c.s }));
-    v.dist = {}; v.inRange = {};
-    for (const q of this.players) if (q !== p && q.alive && p.alive) { v.dist[q.i] = this.distance(p, q); v.inRange[q.i] = this.inRange(p, q); }
+    v.dist = {}; v.inRange = {}; v.toMe = {}; v.hitsMe = {};
+    for (const q of this.players) if (q !== p && q.alive && p.alive) { v.dist[q.i] = this.distance(p, q); v.inRange[q.i] = this.inRange(p, q); v.toMe[q.i] = this.distance(q, p); v.hitsMe[q.i] = this.inRange(q, p); }
     v.range = this.range(p);
     if (this.pending && this.pending.p === pi) v.request = this.pending.req;
     return v;

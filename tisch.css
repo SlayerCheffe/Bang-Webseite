@@ -264,8 +264,8 @@ body.mk2 #board .card.isfresh { outline: 3px dashed #ff9d3d; outline-offset: -2p
 #board .center #pDeck.drawme { cursor: pointer; border-radius: 8px; animation: drawpulse 1s ease-in-out infinite; }
 @keyframes drawpulse { 0%, 100% { box-shadow: 0 0 0 3px #ffd34d, 0 0 14px 4px #ffd34d88; transform: scale(1); } 50% { box-shadow: 0 0 0 5px #ffe17a, 0 0 30px 12px #ffd34dcc; transform: scale(1.06); } }
 /* Übungsspiel: Anleitung */
-#board .guide { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--u) * 11); max-width: 46%; z-index: 11; background: #0b3014e0; border: 2px solid #7ee05a; border-radius: 12px; padding: calc(var(--u) * 1) calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.5); line-height: 1.25; color: #eaffea; pointer-events: none; }
-#board.textmode .guide { position: static; transform: none; max-width: none; margin: 10px 0 0; font-size: 15px; padding: 8px 10px; }
+#board .guide { position: absolute; left: 8px; top: calc(var(--u) * 11); max-width: 30%; z-index: 11; background: #0b3014e0; border: 2px solid #7ee05a; border-radius: 12px; padding: calc(var(--u) * 1) calc(var(--u) * 1.8); font-size: calc(var(--u) * 2.5); line-height: 1.25; color: #eaffea; pointer-events: none; }
+#board.textmode .guide { position: static; max-width: none; margin: 10px 0 0; font-size: 15px; padding: 8px 10px; }
 #board.textmode .sheet { overflow: auto; }
 /* Hochformat/kleine Höhen: überall scrollbar, Scrollbalken sichtbar */
 html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -295,3 +295,11 @@ html { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #board #turboBtn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #board #turboBtn.on { background: #ffd34d; color: #2a1a05; }
 #board .mytable { flex-wrap: nowrap; gap: 0; }
+
+/* „zu dir“ unter dem Abstand, beim oberen Gegner alles in einer Zeile */
+#board .ts.opp .lbl { flex-direction: column; align-items: center; gap: 0; }
+#board .ts.opp .lbl.row { flex-direction: row; align-items: baseline; gap: 4px; }
+#board .rw { position: absolute; left: calc(var(--P) * .33); top: calc(var(--P) * -.16 + var(--u) * 6.6); transform: translateX(-50%); z-index: 9; background: #000a; border-radius: 6px; padding: 0 6px; font-size: calc(var(--u) * 2.4); font-weight: 700; color: #fff; white-space: nowrap; pointer-events: none; }
+#board .guide.mid { left: 50%; transform: translateX(-50%); max-width: 26%; }
+#board .ts.opp.turn .lbl.row, #board .ts.opp.part .lbl.row { top: calc(var(--P) * .48); }
+#board.textmode .guide.mid { transform: none; max-width: none; }

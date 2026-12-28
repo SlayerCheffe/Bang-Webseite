@@ -58,7 +58,11 @@
   function sortHand(h) { return (h || []).slice().sort((a, b) => sortKey(a) - sortKey(b) || a.id - b.id); }
   function descHtml(c) { const t = B.types[c.t]; return t ? B.desc(t.beschreibung_de_roh.replace(/\*c_[a-z]+\*/g, '').replace(/\*nl\*/g, '\n')) : ''; }
   function drawReq() { return !!(S && S.request && S.request.type === 'choose' && S.request.purpose === 'drawpile' && !S.over); }
-  function guideHtml() { const g = window.BangWeb ? BangWeb.guide(S) : ''; return g ? `<div class="guide"><b>Übung:</b> ${esc(g)}</div>` : ''; }
+  // wie weit du für den Gegner weg bist; ⚠ = er kann dich treffen
+  function toMeHtml(i) { const n = S.toMe && S.toMe[i]; return n ? ` <span class="dst ${S.hitsMe[i] ? 'in' : ''}">${S.hitsMe[i] ? '⚠ ' : ''}zu dir ${n}</span>` : ''; }
+  function guideHtml() { const g = window.BangWeb ? BangWeb.guide(S) : ''; // sitzt oben links jemand (4 Gegner), steht der Text oben in der Mitte
+    const mid = S.players.length === 5;
+    return g ? `<div class="guide${mid ? ' mid' : ''}"><b>Übung:</b> ${esc(g)}</div>` : ''; }
 
   function answer(ans) {
     ui.abOpen = false;
@@ -119,8 +123,8 @@
   const LAY = {
     2: { P: 46, ring: [.50, 24, 18], pile: 16, me: [.66, .775, 42], hand: [.12, 30], mt: 21, ban: .5,
       s: [[.17, .33, 1, 1], [.83, .33, -1, -1]] },
-    3: { P: 42, ring: [.60, 21, 14.5], pile: 14, me: [.66, .78, 40], hand: [.22, 29], mt: 20, ban: .77,
-      s: [[.10, .52, 1, 1], [.5, .23, -1, 1], [.90, .52, -1, -1]] },
+    3: { P: 35, ring: [.47, 23, 15], pile: 11.5, me: [.66, .79, 38], hand: [.22, 27], mt: 19.5, ban: .77,
+      s: [[.10, .58, 1, 1], [.5, .143, -1, 1], [.90, .58, -1, -1]] },
     4: { P: 38, ring: [.49, 22, 16], pile: 15, me: [.66, .79, 38], hand: [.24, 28], mt: 19.5, ban: .5,
       s: [[.10, .62, 1, 1], [.21, .23, 1, -1], [.79, .23, -1, 1], [.90, .60, -1, -1]] },
     5: { P: 34, ring: [.58, 20, 14], pile: 13.5, me: [.65, .80, 35], hand: [.24, 27], mt: 18.5, ban: .27,
@@ -223,7 +227,7 @@
         <img class="char${q.alive ? '' : ' tomb'}" src="${q.alive ? B.portrait(q.char) : 'assets/charaktere/grabstein.png'}" alt="">${rimg}
         ${q.alive ? `<div class="fan">${fanHtml(q.hand)}</div><span class="hc">${q.hand}</span>${arcHtml(q.life, q.maxLife)}` : ''}
         ${!S.easy && q.alive && q.char === 'JOURDONNAIS' ? '<span class="vbar" title="Jourdonnais hat von vornherein ein Fass">Fass</span>' : ''}
-        <div class="lbl"><b>${esc(q.name)}</b>${q.alive && d ? ` <span class="dst ${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>` : ''}</div>
+        <div class="lbl${sl[1] < .3 ? ' row' : ''}"><b>${esc(q.name)}</b>${q.alive && d ? ` <span class="dst ${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>${toMeHtml(q.i)}` : ''}</div>
       </div></div>`;
     });
     // Tischmitte: Ziehstapel und Ablage
@@ -239,8 +243,9 @@
       <img class="char${me.alive ? '' : ' tomb'}" src="${me.alive ? B.portrait(me.char) : 'assets/charaktere/grabstein.png'}" alt="">
       ${!S.easy && me.alive && me.char === 'JOURDONNAIS' ? '<span class="vbar" title="Jourdonnais hat von vornherein ein Fass">Fass</span>' : ''}
       <button class="rolebadge" id="roleBtn" title="Deine Rolle ansehen"><img src="${roleImg(S.myRole)}" alt=""><span>Rolle</span></button>
+      ${me.alive && S.range ? `<span class="rw" title="So weit reicht deine Waffe">Reichweite ${S.range}</span>` : ''}
       ${me.alive ? arcHtml(me.life, me.maxLife) : ''}</div></div>`;
-    const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.16;
+    const hh = L.hand[1] * u, hBottom = F.y + F.h - u * 1.2, hLeft = X(L.hand[0]), hRight = mx - Pm * 0.42;
     // Ausgelegte Karten immer direkt vor dem eigenen Bild: ohne Handkarten ganz unten, sonst darüber
     const mtBottom = S.hand.length ? hBottom - hh - u * 0.3 : hBottom;   // „Vor dir“ schaltet die Handkarten-Reihe auf diese Karten um
     const pileH = L.pile * u / 0.753, pilesBottom = rc.y + pileH / 2;
@@ -248,7 +253,7 @@
     const mtRight = mx - Pm * 0.5;
     h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
     if (ui.showTbl && !me.table.length) ui.showTbl = false;
-    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth - u * 3.5).toFixed(1)}px">Vor dir ▸ groß</button>`;
+    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth - u * 2.3).toFixed(1)}px">Vor dir ▸ groß</button>`;
     h += `<div class="mytable" id="mytable" ${ui.showTbl ? 'hidden' : ''} style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
     h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh * 1.45 - u * 2).toFixed(1)}px;height:${(hh * 1.45 + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
     // Knöpfe unten rechts
@@ -339,10 +344,10 @@
       const role = q.role ? `<span class="tvrole known">${B.ROLE[q.role]}</span>` : (ui.guess[q.i] ? `<span class="tvrole">${B.ROLE[ui.guess[q.i]]}?</span>` : '<span class="tvrole none">Rolle ?</span>');
       h += `<div class="tvo ${q.i === active ? 'turn' : ''} ${q.alive ? '' : 'dead'}" data-p="${q.i}"><img class="tvp" src="${q.alive ? B.portrait(q.char) : 'assets/charaktere/grabstein.png'}" alt="">
         <div class="tvoi"><div><b>${esc(q.name)}</b> <span class="small">${esc(B.charName(q.char))}</span> ${role}</div>
-        <div class="tvrow">${q.alive ? `${lifeTxt(q)} <span>✋ ${q.hand}</span>${d ? ` <span class="${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>` : ''}` : '<span>ausgeschieden</span>'}</div>
+        <div class="tvrow">${q.alive ? `${lifeTxt(q)} <span>✋ ${q.hand}</span>${d ? ` <span class="${S.inRange[q.i] ? 'in' : ''}">${S.inRange[q.i] ? '◎ ' : ''}Abstand ${d}</span>${toMeHtml(q.i)}` : ''}` : '<span>ausgeschieden</span>'}</div>
         <div class="tvchips">${q.table.map(c => `<span class="chip" data-big="${c.id}" data-own="${q.i}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts ausgelegt</span>'}</div></div></div>`;
     }
-    h += `${guideHtml()}<div class="tvmid">${drawReq() ? '<button class="green" id="drawBtn">Karten ziehen</button> ' : ''}Ziehstapel: <b>${S.deck}</b> · Ablage: ${S.discard ? `<span class="chip" data-big="disc">${esc(B.cname(S.discard))}</span>` : '–'}</div>`;
+    h += `${guideHtml()}<div class="tvmid">${me.alive && S.range ? `Reichweite: <b>${S.range}</b> · ` : ''}${drawReq() ? '<button class="green" id="drawBtn">Karten ziehen</button> ' : ''}Ziehstapel: <b>${S.deck}</b> · Ablage: ${S.discard ? `<span class="chip" data-big="disc">${esc(B.cname(S.discard))}</span>` : '–'}</div>`;
     h += `<div class="tvsec">Du: ${esc(me.name)} – ${esc(B.charName(me.char))} <button class="grey tvrb" id="roleBtn">Rolle</button></div>`;
     h += `<div class="tvme ${S.me === active ? 'turn' : ''}">${lifeTxt(me)} <span class="small">Ausgelegt:</span> ${me.table.map(c => `<span class="chip mine ${moveFor(c.id) ? 'playable' : ''}" data-sel="${c.id}">${esc(B.cname(c))}</span>`).join('') || '<span class="small">nichts</span>'}</div>`;
     h += `<div class="tvsec">Deine Handkarten (${S.hand.length}) <span class="small">antippen = groß ansehen und spielen</span></div><div class="tvhand">`;
@@ -877,5 +882,5 @@
   window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S && root.style.display !== 'none') { clearFx(); ui.hidden.clear(); render(); } }, 120); });
   root.addEventListener('scroll', () => { if (ui.text) ui.textScroll = root.scrollTop; }, { passive: true });
   if (!SPEC) B.ready.then(() => B.listen('', onState));
-  window.BangBoard = { update(v) { onState(Object.assign({}, v, { me: 0, hand: [], request: null, inRange: {}, dist: {}, canSkip: false })); }, _drag: () => drag, render, audio: { unlock: audioUnlock, sync: audioSync, play: playSound, on(v) { boardOn = !!v; audioSync(); } }, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
+  window.BangBoard = { update(v) { onState(Object.assign({}, v, { me: 0, hand: [], request: null, inRange: {}, dist: {}, toMe: {}, hitsMe: {}, canSkip: false })); }, _drag: () => drag, render, audio: { unlock: audioUnlock, sync: audioSync, play: playSound, on(v) { boardOn = !!v; audioSync(); } }, reset() { clearTimeout(ui.actTimer); clearFx(); ui = freshUi(); S = null; tbl().innerHTML = ''; root.classList.remove('textmode'); } };
 })();
