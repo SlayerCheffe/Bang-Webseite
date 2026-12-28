@@ -253,7 +253,6 @@
     const mtRight = mx - Pm * 0.5;
     h += `<div class="mydrop" id="mydrop" style="left:${hLeft.toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;width:${(mtRight - hLeft).toFixed(1)}px;height:${mth.toFixed(1)}px"></div>`;
     if (ui.showTbl && !me.table.length) ui.showTbl = false;
-    if (me.table.length && !ui.showTbl) h += `<button class="mylbl" id="tblLbl" title="Karten vor dir groß ansehen" style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth - u * 2.3).toFixed(1)}px">Vor dir ▸ groß</button>`;
     h += `<div class="mytable" id="mytable" ${ui.showTbl ? 'hidden' : ''} style="right:${(F.W - mtRight).toFixed(1)}px;top:${(mtBottom - mth).toFixed(1)}px;max-width:${(mtRight - hLeft).toFixed(1)}px;--mcw:${(mth * 0.753).toFixed(1)}px"></div>`;
     h += `<div class="handrow" id="handrow" style="left:${hLeft.toFixed(1)}px;width:${(hRight - hLeft).toFixed(1)}px;top:${(hBottom - hh * 1.45 - u * 2).toFixed(1)}px;height:${(hh * 1.45 + u * 2).toFixed(1)}px;--hcw:${(hh * 0.753).toFixed(1)}px"><div class="handin" id="handin"></div></div>`;
     // Knöpfe unten rechts
@@ -493,7 +492,6 @@
     if (q('skipBtn')) q('skipBtn').onclick = () => B.post('/api/skip').catch(() => {});
     const flipTbl = () => { ui.showTbl = !ui.showTbl; ui.sel = null; render(); };
     if (q('tblBtn')) q('tblBtn').onclick = flipTbl;
-    if (q('tblLbl')) q('tblLbl').onclick = flipTbl;
     document.querySelectorAll('#board .ts.opp, #board .tvo').forEach(e => e.onclick = () => { const i = +e.dataset.p; if (S.players[i]) { ui.guessFor = i; render(); } });
     const felt = root.querySelector('.felt'); if (felt) felt.onclick = () => { if (ui.sel != null) { ui.sel = null; render(); } };
     document.querySelectorAll('#board [data-info]').forEach(b => b.onclick = (ev) => {

@@ -500,3 +500,7 @@ body.pcmode #cornerBody:not(.min) { background: #172619f5; border: 2px solid #ff
 @keyframes fxshake { 0%, 100% { translate: 0 0; } 25% { translate: -2vmin 1vmin; } 75% { translate: 2vmin -1vmin; } }
 @media (max-height: 520px) { .fxloss h2 { font-size: 17px; margin: 0 0 4px; } .fxitems { margin: 2px 0 6px; } .fxitem { max-width: 300px; } .fxloss .fxslot .card { width: 52px !important; --cw: 52px; } .fxloss .small { font-size: 12px; } }
 #readBar { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 90; background: #000d; color: #ffd86a; border: 2px solid #e8c25a; border-radius: 20px; padding: 4px 14px; font-weight: bold; white-space: nowrap; pointer-events: none; }
+
+.profsel { font-size: 17px; padding: 8px; border-radius: 8px; max-width: 100%; }
+.row .profsel { flex: 0 1 45%; }
+.nrow .profsel { flex: 0 1 30%; min-width: 0; }

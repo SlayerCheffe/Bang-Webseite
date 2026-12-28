@@ -124,13 +124,14 @@
     document.body.appendChild(o);
     o.querySelector('#goBtn').onclick = () => { o.remove(); BangBoard.audio.on(true); W.begin(); };
   }
+  function remember(s) { if (s.name !== 'Du') s.names = [s.name].concat((s.names || []).filter(n => n.toLowerCase() !== s.name.toLowerCase())).slice(0, 12); }
   function startNormal() {
-    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; W.save(); W.clearSave();
+    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; remember(s); W.save(); W.clearSave();
     W.start(); enterBoard();
     goOverlay('Los geht’s!', ['Das Spiel beginnt, sobald du antippst.', 'Tipp: Halte das Gerät quer, dann siehst du den Tisch.'], 'Los geht’s');
   }
   function startPractice(role) {
-    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; W.save();
+    const s = W.settings; s.name = (document.getElementById('sName').value || '').trim() || 'Du'; remember(s); W.save();
     W.practice(role); enterBoard();
     const sc = window.BangUebung.SCENARIOS[role];
     goOverlay(sc.title, [esc(sc.intro), esc(sc.goal), 'Unten im Spiel steht immer, was du als Nächstes tun sollst.'], 'Übung starten');
@@ -145,7 +146,7 @@
     startEl.innerHTML = `<div class="box"><h1 class="bang" style="font-size:56px;text-align:center">BANG!</h1>
       <div style="text-align:center;color:#f3dca0;margin-bottom:10px">Das Kartenspiel – Einzelspieler gegen den Computer</div>
       ${W.hasSave() ? '<button class="green bigbtn" id="bResume">Spiel fortsetzen</button><div class="small" style="text-align:center;margin:2px 0 10px">Dein letztes Spiel wurde automatisch gespeichert (nur in diesem Browser).</div>' : ''}
-      <div class="row"><input type="text" id="sName" maxlength="16" placeholder="Dein Name" value="${esc(s.name)}"></div>
+      <div class="row"><input type="text" id="sName" maxlength="16" placeholder="Dein Name" value="${esc(s.name)}">${(s.names || []).length ? `<select id="sProf" class="profsel"><option value="">Profil wählen…</option>${s.names.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>
       <div class="row"><span>Computergegner</span><span class="stepper"><button class="grey" id="aMinus">−</button><b id="aVal">${s.ais}</b><button class="grey" id="aPlus">+</button></span></div>
       <div class="small" style="margin:-4px 0 6px">Mit dir spielen 3 bis 8 Personen (2 bis 7 Computergegner).</div>
       <label class="check"><input type="checkbox" id="cDodge" ${s.dodge ? 'checked' : ''}> Erweiterung „Dodge City“</label>
@@ -169,6 +170,7 @@
     $('cConf').onchange = e => { s.confirm = e.target.checked; W.save(); };
     $('sSpeed').oninput = e => { s.speed = +e.target.value; $('spTxt').textContent = SPEED_NAMES[s.speed]; W.save(); };
     $('sName').oninput = e => { s.name = e.target.value; W.save(); };
+    if ($('sProf')) $('sProf').onchange = e => { if (!e.target.value) return; s.name = $('sName').value = e.target.value; W.save(); e.target.value = ''; };
     bindOpt(startEl, 'o', false);
     $('bChar').onclick = () => B.pickChar({ allowed: W.allowed(), taken: [], current: s.char, onPick: (k) => { s.char = k; W.save(); $('bChar').textContent = 'Charakter: ' + chName(); } });
     $('sTour').onchange = e => { s.tour = e.target.value; W.save(); };

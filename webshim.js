@@ -10,8 +10,11 @@
   const SETTINGS_KEY = 'bangWebSettings';
   let game = null, me = -1, listeners = [], timer = null;
   const SAVE_KEY = 'bangWebSave';
-  const settings = Object.assign({ name: '', ais: 3, dodge: false, easy: false, confirm: false, speed: 2, char: null,
+  const settings = Object.assign({ name: '', names: [], ais: 4, dodge: true, easy: false, confirm: false, speed: 1, char: null,
     hard: false, manualDraw: false, info: true, marker: 1, sound: true, music: true, bubbles: true, tour: '' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
+  // einmalig auf die neuen Vorgaben stellen: langsam, Dodge City, 4 Computergegner
+  if (settings.std !== 1) Object.assign(settings, { std: 1, ais: 4, dodge: true, speed: 1 });
+  if (settings.name && !settings.names.length) settings.names = [settings.name];
   function save() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* */ } }
 
   // ---- Autosave im Browser (localStorage); ein Spiel ohne Speicher läuft einfach weiter ----

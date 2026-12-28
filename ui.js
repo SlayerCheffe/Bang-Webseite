@@ -165,21 +165,16 @@ B.nameForm = function (box, o) {
       const inp = el('input'); inp.type = 'text'; inp.className = 'pname'; inp.maxLength = 16; inp.placeholder = `Spieler ${j + 1}`; inp.value = n;
       inp.addEventListener('input', () => { names[j] = inp.value; });
       row.appendChild(inp);
+      if (o.profiles && o.profiles.length) {   // vorhandenes Profil wählen; ins Feld kann weiter frei getippt werden
+        const sel = el('select', 'profsel', '<option value="">Profil…</option>' + o.profiles.map(p => `<option>${esc(p.name)}</option>`).join(''));
+        sel.onchange = () => { const v = sel.value; if (v && !names.some((x, k) => k !== j && x.trim().toLowerCase() === v.toLowerCase())) { names[j] = v; inp.value = v; } sel.value = ''; };
+        row.appendChild(sel);
+      }
       const cb = el('button', 'grey charbtn', 'Charakter: ' + (chars[j] && B.chars[chars[j]] ? esc(B.chars[chars[j]].name_de) : 'Zufall'));
       cb.onclick = () => B.pickChar({ allowed: o.allowed, taken: chars.filter((c, i) => c && i !== j), current: chars[j], onPick: (k) => { chars[j] = k; draw(); } });
       row.appendChild(cb);
       box.appendChild(row);
     });
-    if (o.profiles && o.profiles.length) {
-      box.appendChild(el('div', 'nhead small', 'Zuletzt gespielt (antippen übernimmt den Namen):'));
-      const chips = el('div', 'chips');
-      for (const p of o.profiles) {
-        const c = el('button', 'chip', (p.photo ? `<img src="${esc(p.photo)}" alt="">` : '') + esc(p.name));
-        c.onclick = () => { if (names.some(x => x.trim().toLowerCase() === p.name.toLowerCase())) return; let j = names.findIndex(x => !x.trim()); if (j < 0) j = names.length - 1; names[j] = p.name; draw(); };
-        chips.appendChild(c);
-      }
-      box.appendChild(chips);
-    }
     const sv = el('button', 'green nsave', o.saveText || 'Namen speichern');
     sv.onclick = () => { msg = ''; o.onSave(names.map(x => x.trim()), chars).catch(e => { msg = String(e); draw(); }); };
     box.appendChild(sv);
