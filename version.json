@@ -1,6 +1,15 @@
 {
-  "version": "1.9",
+  "version": "1.10",
   "historie": [
+    {
+      "version": "1.10",
+      "datum": "29.12.2026",
+      "aenderungen": [
+        "Webseite: Menüpunkt „Zur Spieleübersicht“ mit Rückfrage, wenn das Spiel von dort geöffnet wurde",
+        "Webseite: Beim Öffnen eines unterbrochenen Spiels stehen „Spiel fortsetzen“, „Zum Hauptmenü“ und „Zur Spieleübersicht“ zur Wahl",
+        "Das Spiel speichert jetzt nach jeder eigenen Karte und zu Beginn jedes Zugs, nicht nur am Anfang deines Zugs"
+      ]
+    },
     {
       "version": "1.9",
       "datum": "28.12.2026",

@@ -38,6 +38,7 @@
 <button id="menuBtn" class="grey" style="display:none" title="Menü">☰</button>
 <div class="hwrap" id="start"></div>
 <div id="board" style="display:none"></div>
+<script src="uebersicht.js"></script>
 <script src="common.js"></script>
 <script src="ui.js"></script>
 <script src="extras.js"></script>
@@ -136,6 +137,21 @@
     const sc = window.BangUebung.SCENARIOS[role];
     goOverlay(sc.title, [esc(sc.intro), esc(sc.goal), 'Unten im Spiel steht immer, was du als Nächstes tun sollst.'], 'Übung starten');
   }
+  const UE = window.UEBERSICHT;
+  function weiterSpielen(gleich) {
+    if (!W.resume()) { B.confirmBox('Fortsetzen nicht möglich', ['Der gespeicherte Stand konnte nicht geladen werden.'], 'OK', null); return; }
+    enterBoard();
+    if (gleich) { BangBoard.audio.on(true); W.begin(); } else goOverlay('Weiter geht’s', ['Dein Spiel geht dort weiter, wo du aufgehört hast.'], 'Weiter');
+  }
+  // Beim Öffnen: Ein unterbrochenes Spiel fortsetzen, zum Hauptmenü oder zur Spieleübersicht
+  function askResume() {
+    const o = document.createElement('div'); o.id = 'goov';
+    o.innerHTML = `<div class="gobox"><h2>Unterbrochenes Spiel</h2><p>Dein letztes Spiel ist gespeichert.</p><div style="display:grid;gap:12px"><button class="green" id="rGo">Spiel fortsetzen</button><button class="grey" id="rMenu">Zum Hauptmenü</button>${UE.an ? '<button class="grey" id="rUeb">Zur Spieleübersicht</button>' : ''}</div></div>`;
+    document.body.appendChild(o);
+    o.querySelector('#rGo').onclick = () => { o.remove(); weiterSpielen(true); };
+    o.querySelector('#rMenu').onclick = () => o.remove();
+    if (UE.an) o.querySelector('#rUeb').onclick = UE.zurueck;
+  }
   function showStart() {
     W.stop(); overShown = false; BangBoard.audio.on(false);
     appEl.style.display = 'none'; menuBtn.style.display = 'none'; startEl.style.display = '';
@@ -161,6 +177,7 @@
       <div style="margin-top:16px;border-top:1px solid #ffffff33;padding-top:10px"><b>Übungsspiele</b> – ein geführtes Spiel pro Rolle, das du Schritt für Schritt gewinnst:
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${PRACTICE.map(r => `<button class="grey" data-pr="${r}" style="font-size:17px;padding:10px">${esc(B.ROLE[r])}</button>`).join('')}</div></div>
       ${fullHint()}
+      ${UE.an ? '<button class="grey bigbtn" id="bUeb" style="font-size:18px">Zur Spieleübersicht</button>' : ''}
       <div class="links"><a href="anleitung.html">Anleitung für Neulinge</a><a href="charaktere.html">Charaktere ansehen</a><a href="#" id="lHist">Version <span id="verno">${ver ? esc(ver.version) : ''}</span> – Historie</a></div></div>`;
     const $ = id => document.getElementById(id);
     const clampA = () => { s.ais = Math.max(2, Math.min(7, s.ais)); $('aVal').textContent = s.ais; W.save(); };
@@ -178,10 +195,8 @@
     $('bTour').onclick = () => showTour();
     $('lHist').onclick = (e) => { e.preventDefault(); showHistory(); };
     $('bStart').onclick = startNormal;
-    if ($('bResume')) $('bResume').onclick = () => {
-      if (!W.resume()) { B.confirmBox('Fortsetzen nicht möglich', ['Der gespeicherte Stand konnte nicht geladen werden.'], 'OK', null); return; }
-      enterBoard(); goOverlay('Weiter geht’s', ['Dein gespeichertes Spiel wird dort fortgesetzt, wo dein letzter Zug begann.'], 'Weiter');
-    };
+    if ($('bResume')) $('bResume').onclick = () => weiterSpielen(false);
+    if ($('bUeb')) $('bUeb').onclick = UE.zurueck;
     startEl.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => startPractice(b.dataset.pr));
     startEl.scrollTop = 0; window.scrollTo(0, 0);
   }
@@ -201,7 +216,7 @@
       <button class="grey" id="mAnl">Anleitung für Neulinge</button><button class="grey" id="mHist">Versionshistorie</button>
       <button class="grey" id="mLang">Karten: ${B.lang === 'de' ? 'Deutsch' : 'English'}</button>
       <button class="grey" id="mRst">${pr ? 'Übung noch einmal von vorn' : 'Neustart (gleiche Charaktere, neue Rollen)'}</button>
-      <button class="red" id="mNew">${pr ? 'Übung beenden' : 'Neue Partie (Optionen ändern)'}</button><button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
+      <button class="red" id="mNew">${pr ? 'Übung beenden' : 'Neue Partie (Optionen ändern)'}</button>${UE.an ? '<button class="grey" id="mUeb">Zur Spieleübersicht</button>' : ''}<button class="green" id="mBack">Zurück zum Spiel</button></div>`, { cls: 'confirm' });
     const q = id => m.box.querySelector('#' + id);
     // Solange „Letzte Züge“ oder die Pause offen ist, steht das Spiel
     const freeze = (title, html) => { B.post('/api/pause', { on: true }).catch(() => {}); X.open(title, html, null, () => B.post('/api/pause', { on: false }).catch(() => {})); };
@@ -227,6 +242,7 @@
       else { W.restart(); BangBoard.render(); BangBoard.audio.on(true); W.begin(); }
     };
     q('mNew').onclick = async () => { m.close(); if (await B.confirmBox(pr ? 'Übung beenden?' : 'Neue Partie?', [pr ? 'Zurück zur Startseite.' : 'Das laufende Spiel wird beendet. Du kommst zur Seite mit den Optionen. (Der Spielstand bleibt zum Fortsetzen gespeichert.)'], pr ? 'Ja, beenden' : 'Ja, neue Partie', 'Abbrechen')) showStart(); };
+    if (UE.an) q('mUeb').onclick = async () => { m.close(); if (await B.confirmBox('Spiel wirklich verlassen?', [pr ? 'Übungsspiele werden nicht gespeichert.' : 'Dein Spiel ist gespeichert und lässt sich später fortsetzen.'], 'Ja, zur Spieleübersicht', 'Abbrechen')) UE.zurueck(); };
     q('mBack').onclick = () => m.close();
   };
   // Spielende: Hinweis mit Knopf für eine neue Partie (zur Optionsseite)
@@ -236,7 +252,7 @@
       setTimeout(showEnd, 900);
     }
   });
-  B.ready.then(showStart);
+  B.ready.then(() => { showStart(); if (W.hasSave()) askResume(); });
 })();
 </script>
 </body>

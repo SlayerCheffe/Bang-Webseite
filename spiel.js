@@ -121,7 +121,7 @@ class Game extends EventEmitter {
     this.notices = !!opts.notices;         // Einzelspieler-Webseite: Mensch muss Angriffe ohne Abwehrmöglichkeit mit OK bestätigen
     this.hard = !!opts.hard;               // Schwer-Modus: Computer zählen Karten mit und stimmen sich besser ab
     this.manualDraw = !!opts.manualDraw;   // Mensch zieht seine Karten selbst (Klick auf den Ziehstapel)
-    this.onSave = null;                    // Rückruf(Spielstand) zu Beginn jedes Zugs eines Menschen (Autosave)
+    this.onSave = null;                    // Rückruf(Spielstand) zu Beginn jedes Zugs und nach jeder eigenen Karte (Autosave)
     this.startIdx = 0;
     this.deck = buildDeck(this.dodgeCity);
     this.discard = [];
@@ -199,9 +199,10 @@ class Game extends EventEmitter {
   }
 
   // ---------- Spielstand (Autosave) und Neustart ----------
-  snapshot() {
+  // mid = mitten im Zug (Karten sind schon gezogen): Beim Fortsetzen geht es mit dem Ausspielen weiter
+  snapshot(mid) {
     return JSON.parse(JSON.stringify({
-      v: 1, dodgeCity: this.dodgeCity, easy: this.easy, allChars: this.allChars, deck: this.deck, discard: this.discard,
+      v: 1, mid: !!mid, dodgeCity: this.dodgeCity, easy: this.easy, allChars: this.allChars, deck: this.deck, discard: this.discard,
       players: this.players, turnIdx: this.turnIdx, round: this.round, hostility: this.hostility, log: this.log.slice(-30),
       startIdx: this.startIdx, fxSeq: this.fxSeq, rec: this.rec,
     }));
@@ -210,7 +211,8 @@ class Game extends EventEmitter {
     this.deck = sn.deck; this.discard = sn.discard; this.players = sn.players; this.turnIdx = sn.turnIdx; this.round = sn.round;
     this.hostility = sn.hostility; this.log = sn.log || []; this.startIdx = sn.startIdx || 0; this.fxSeq = sn.fxSeq || 0;
     this.dodgeCity = !!sn.dodgeCity; this.easy = !!sn.easy; this.allChars = !!sn.allChars;
-    for (const p of this.players) p.flags = {};
+    for (const p of this.players) p.flags = sn.mid ? p.flags || {} : {};
+    this.midTurn = !!sn.mid;
     if (sn.rec) this.rec = sn.rec;
   }
   // Optionen für „Neustart“: gleiche Spieler und Charaktere, Rollen werden neu gemischt
@@ -512,8 +514,10 @@ class Game extends EventEmitter {
     }
   }
 
+  autosave(mid) { if (this.onSave) { try { this.onSave(this.snapshot(mid)); } catch (e) { /* Speichern ist nur eine Zugabe */ } } }
   async turn(p) {
-    if (!p.ai && p.alive && this.onSave) { try { this.onSave(this.snapshot()); } catch (e) { /* Speichern ist nur eine Zugabe */ } }
+    if (this.midTurn) { this.midTurn = false; return this.turnPlay(p); }   // Spielstand mitten im Zug
+    this.autosave(false);
     p.bangs = 0; p.flags = {}; this.rec.turnNo++;
     if (this.scenario && p.i === 0) this.myTurns++;
     for (const c of p.table) delete c.fresh;
@@ -553,8 +557,12 @@ class Game extends EventEmitter {
     await this.phase1(p);
     this.checkSuzy();
     this.ev({ x: `${p.name} hat nach dem Ziehen ${p.hand.length} Karten und ${p.life} Leben.` });
+    return this.turnPlay(p);
+  }
+  async turnPlay(p) {
     // Phase 2
     for (let guard = 0; guard < 500 && p.alive; guard++) {
+      if (!p.ai) this.autosave(true);
       const moves = this.legalMoves(p);
       const ans = await this.ask(p, { type: 'turn', moves, title: 'Du bist dran: Karte ausspielen oder Zug beenden' });
       if (ans.act === 'end') break;
